@@ -4,18 +4,21 @@ The gold layer is a star schema with one fact and eleven dimensions. One row in 
 
 ## ER diagram
 
-The dark table in the middle is the fact. Every line shows the foreign key that joins it to a dimension. `dim_date` is used twice and `dim_payer` three times, so their lines name more than one key. Together these are the fourteen foreign keys of `fact_discharge`.
+The table with the orange frame is the fact. Every line shows the foreign key that joins it to a dimension. `dim_date` is used twice and `dim_payer` three times, so their lines name more than one key. Together these are the fourteen foreign keys of `fact_discharge`.
 
 ```mermaid
 ---
 config:
   theme: base
+  look: classic
   themeVariables:
+    useGradient: false
+    dropShadow: none
     fontSize: 15px
     primaryColor: "#edf4fd"
     primaryTextColor: "#1b1f23"
     primaryBorderColor: "#257de0"
-    lineColor: "#1b4f96"
+    lineColor: "#257de0"
     edgeLabelBackground: "#ffffff"
     rowOdd: "#ffffff"
     rowEven: "#edf4fd"
@@ -161,7 +164,7 @@ erDiagram
     DOUBLE state_expected_mortality
   }
 
-  classDef fact fill:#1b4f96,stroke:#1b4f96,color:#ffffff
+  classDef fact stroke:#f47230,stroke-width:3px
   class fact_discharge fact
 ```
 
@@ -173,12 +176,15 @@ Every object from the source to the dashboard. The dark boxes hold one row for e
 ---
 config:
   theme: base
+  look: classic
   themeVariables:
+    useGradient: false
+    dropShadow: none
     fontSize: 16px
     primaryColor: "#ffffff"
     primaryTextColor: "#1b1f23"
     primaryBorderColor: "#257de0"
-    lineColor: "#1b4f96"
+    lineColor: "#257de0"
     clusterBkg: "#edf4fd"
     clusterBorder: "#8fbcf0"
     titleColor: "#1b4f96"
@@ -206,7 +212,7 @@ flowchart TB
   end
 
   subgraph report["GOLD: 17 reports"]
-    direction TB
+    direction LR
     report_executive["<b>Executive</b><br/>report_scorecard<br/>report_action"]
     report_financial["<b>Financial</b><br/>report_cost_driver<br/>report_high_cost<br/>report_payer"]
     report_hospital["<b>Hospital</b><br/>report_facility<br/>report_region"]
@@ -214,9 +220,8 @@ flowchart TB
     report_patient["<b>Patient</b><br/>report_patient_group<br/>report_care_path<br/>report_patient_mix"]
     report_data["<b>Data quality</b><br/>report_quality<br/>report_load<br/>report_guide"]
     report_ai["<b>AI</b><br/>report_ai_summary<br/>report_ai_driver"]
-    report_executive ~~~ report_patient
-    report_financial ~~~ report_data
-    report_hospital ~~~ report_ai
+    report_executive ~~~ report_financial ~~~ report_hospital
+    report_service ~~~ report_patient ~~~ report_data ~~~ report_ai
   end
 
   subgraph use["WHAT PEOPLE OPEN"]

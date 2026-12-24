@@ -27,12 +27,15 @@ The cell `land_discharge` of the bronze notebook runs once per dataset and compa
 ---
 config:
   theme: base
+  look: classic
   themeVariables:
+    useGradient: false
+    dropShadow: none
     fontSize: 16px
     primaryColor: "#edf4fd"
     primaryTextColor: "#1b1f23"
     primaryBorderColor: "#257de0"
-    lineColor: "#1b4f96"
+    lineColor: "#257de0"
     clusterBkg: "#edf4fd"
     clusterBorder: "#8fbcf0"
     titleColor: "#1b4f96"

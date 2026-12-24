@@ -10,16 +10,21 @@ New York State publishes one file of hospital inpatient discharges per year, cal
 ---
 config:
   theme: base
+  look: classic
   themeVariables:
+    useGradient: false
+    dropShadow: none
     fontSize: 16px
     primaryColor: "#edf4fd"
     primaryTextColor: "#1b1f23"
     primaryBorderColor: "#257de0"
-    lineColor: "#1b4f96"
+    lineColor: "#257de0"
     clusterBkg: "#edf4fd"
     clusterBorder: "#8fbcf0"
     titleColor: "#1b4f96"
     edgeLabelBackground: "#ffffff"
+  flowchart:
+    diagramPadding: 90
 ---
 flowchart LR
   source["<b>health.data.ny.gov</b><br/>2021: tg3i-cinn<br/>2022: 5dtw-tffi<br/>2023: 46xm-urtu<br/>2024: sf4k-39ay"]
@@ -108,16 +113,21 @@ The dashboard and the chatbot are not notebooks. Databricks needs a definition f
 ---
 config:
   theme: base
+  look: classic
   themeVariables:
+    useGradient: false
+    dropShadow: none
     fontSize: 16px
     primaryColor: "#edf4fd"
     primaryTextColor: "#1b1f23"
     primaryBorderColor: "#257de0"
-    lineColor: "#1b4f96"
+    lineColor: "#257de0"
     clusterBkg: "#edf4fd"
     clusterBorder: "#8fbcf0"
     titleColor: "#1b4f96"
     edgeLabelBackground: "#ffffff"
+  flowchart:
+    diagramPadding: 90
 ---
 flowchart LR
   bronze_discharge --> silver_discharge --> gold_discharge --> genie_discharge --> dashboard_discharge

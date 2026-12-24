@@ -6,16 +6,21 @@ An end to end Medallion project on Databricks. It loads 8,561,184 New York hospi
 ---
 config:
   theme: base
+  look: classic
   themeVariables:
+    useGradient: false
+    dropShadow: none
     fontSize: 16px
     primaryColor: "#edf4fd"
     primaryTextColor: "#1b1f23"
     primaryBorderColor: "#257de0"
-    lineColor: "#1b4f96"
+    lineColor: "#257de0"
     clusterBkg: "#edf4fd"
     clusterBorder: "#8fbcf0"
     titleColor: "#1b4f96"
     edgeLabelBackground: "#ffffff"
+  flowchart:
+    diagramPadding: 90
 ---
 flowchart LR
   source["SPARCS API<br/>4 datasets"] --> bronze["<b>Bronze</b><br/>raw_discharge"] --> silver["<b>Silver</b><br/>clean_discharge"] --> gold["<b>Gold</b><br/>star schema<br/>17 reports"] --> dashboard["<b>Dashboard</b><br/>6 pages"]
