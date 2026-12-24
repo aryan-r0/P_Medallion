@@ -8,17 +8,11 @@ include:
 
 variables:
   catalog:
-    description: Catalog that holds the bronze, silver, gold and audit schemas
+    description: Catalog that holds the bronze, silver and gold schemas
   warehouse_id:
-    description: SQL warehouse that runs the SQL tasks, the dashboard and Genie
+    description: SQL warehouse that runs the dashboard and Genie
     lookup:
       warehouse: Serverless Starter Warehouse
-  dataset_ids:
-    description: SPARCS dataset ids to ingest, one per discharge year
-    default: '["tg3i-cinn", "5dtw-tffi", "46xm-urtu", "sf4k-39ay"]'
-  is_ai_enabled:
-    description: Set to false if the workspace has no Databricks AI functions
-    default: "true"
 
 targets:
   dev:

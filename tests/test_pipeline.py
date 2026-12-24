@@ -1,10 +1,9 @@
 import json
+from pathlib import Path
 
-import land_discharge
 import pytest
-import raw_discharge
 import yaml
-from conftest import SOURCE_PATH, create_metric_view, run_sql_file
+from conftest import SOURCE_PATH, run_notebook
 
 JOB_PATH = SOURCE_PATH.parent / "resources/job_discharge.yml"
 JOB_TASKS = yaml.safe_load(JOB_PATH.read_text())["resources"]["jobs"]["job_discharge"]["tasks"]
@@ -91,34 +90,26 @@ class FakeSource:
         return FakeResponse(rows[:limit])
 
 
-def land(landing_path):
-    for dataset_id in ("2023", "2024"):
-        land_discharge.land_discharge(landing_path, dataset_id)
-
-
-def load_raw(spark, landing_path):
-    for manifest in raw_discharge.get_pending_manifests(spark, landing_path):
-        raw_discharge.load_raw_discharge(spark, landing_path, manifest)
-
-
-def run_pipeline(spark, landing_path):
-    python_tasks = {
-        "land_discharge": lambda: land(landing_path),
-        "raw_discharge": lambda: load_raw(spark, landing_path),
-        "metric_discharge": lambda: create_metric_view(spark),
+def run_task(spark, source, landing_path, name, **parameters):
+    replacements = {
+        "DATASET_IDS": list(source.rows),
+        "LANDING_PATH": str(landing_path),
+        "PAGE_SIZE": 1,
+        "query": source.query,
     }
+    run_notebook(spark, name, parameters, replacements)
+
+
+def run_pipeline(spark, source, landing_path, **parameters):
     finished = set()
     for task in JOB_TASKS:
         assert {parent["task_key"] for parent in task.get("depends_on", [])} <= finished
-        if "sql_task" in task:
-            run_sql_file(spark, task["sql_task"]["file"]["path"].removeprefix("../src/"))
-        elif "condition_task" not in task:
-            python_tasks[task["task_key"]]()
+        run_task(spark, source, landing_path, Path(task["notebook_task"]["notebook_path"]).stem, **parameters)
         finished.add(task["task_key"])
 
 
 def get_load_types(spark):
-    rows = spark.table("audit.log_load").orderBy("loaded_at").collect()
+    rows = spark.table("bronze.log_load").orderBy("loaded_at").collect()
     return [(row.source_dataset_id, row.load_type, row.landed_row_count) for row in rows]
 
 
@@ -127,17 +118,14 @@ def count_rows(spark, table, where="true"):
 
 
 @pytest.fixture
-def source(spark, monkeypatch):
-    for schema in ("bronze", "silver", "gold", "audit"):
+def source(spark):
+    for schema in ("bronze", "silver", "gold"):
         spark.sql(f"DROP SCHEMA IF EXISTS {schema} CASCADE")
-    fake_source = FakeSource()
-    monkeypatch.setattr(land_discharge, "query", fake_source.query)
-    monkeypatch.setattr(land_discharge, "PAGE_SIZE", 1)
-    return fake_source
+    return FakeSource()
 
 
 def test_first_load_cleans_and_models_every_row(spark, source, tmp_path):
-    run_pipeline(spark, str(tmp_path))
+    run_pipeline(spark, source, tmp_path, is_ai_enabled="false")
 
     assert sorted(get_load_types(spark)) == [("2023", "full", 2), ("2024", "full", 2)]
     clean = {(row.source_dataset_id, row.source_row_id): row for row in spark.table("silver.clean_discharge").collect()}
@@ -152,11 +140,13 @@ def test_first_load_cleans_and_models_every_row(spark, source, tmp_path):
     assert clean[("2024", "row-2")].birth_weight is None
     assert set(ROW_2023) | set(ROW_2024) <= set(spark.table("silver.clean_discharge").columns)
     assert count_rows(spark, "gold.fact_discharge") == 4
+    assert count_rows(spark, "gold.report_action") == 9
+    assert count_rows(spark, "gold.report_ai_summary") == 0
 
 
 def test_reports_explain_the_change_in_costs_and_list_actions(spark, source, tmp_path):
     source.save("2024", "row-1", {**ROW_2023, "discharge_year": "2024", "patient_disposition": "Expired", "total_costs": "20000"}, "T1")
-    run_pipeline(spark, str(tmp_path))
+    run_pipeline(spark, source, tmp_path)
 
     total_costs = dict(spark.sql("SELECT discharge_year, sum(total_costs) FROM gold.fact_discharge GROUP BY ALL").collect())
     explained_change = spark.sql("SELECT sum(costs_change) FROM gold.report_cost_driver").first()[0]
@@ -173,19 +163,23 @@ def test_reports_explain_the_change_in_costs_and_list_actions(spark, source, tmp
 
 
 def test_rerun_without_source_change_loads_nothing(spark, source, tmp_path):
-    run_pipeline(spark, str(tmp_path))
+    run_pipeline(spark, source, tmp_path)
     before = spark.table("gold.fact_discharge").collect()
-    run_pipeline(spark, str(tmp_path))
+    run_pipeline(spark, source, tmp_path)
 
     assert len(get_load_types(spark)) == 2
     assert sorted(spark.table("gold.fact_discharge").collect()) == sorted(before)
 
+    del source.rows["2024"]["row-2"]
+    run_task(spark, source, tmp_path, "bronze_discharge", is_landing_enabled="false")
+    assert len(get_load_types(spark)) == 2
+
 
 def test_updates_and_inserts_load_incrementally(spark, source, tmp_path):
-    run_pipeline(spark, str(tmp_path))
+    run_pipeline(spark, source, tmp_path)
     source.save("2023", "row-2", {**ROW_2023, "length_of_stay": "2", "total_charges": "99.5"}, "T2")
     source.save("2023", "row-3", {**ROW_2023, "length_of_stay": "5", "new_source_column": "x"}, "T2")
-    run_pipeline(spark, str(tmp_path))
+    run_pipeline(spark, source, tmp_path)
 
     assert get_load_types(spark)[2:] == [("2023", "incremental", 2)]
     assert count_rows(spark, "gold.fact_discharge") == 5
@@ -194,9 +188,9 @@ def test_updates_and_inserts_load_incrementally(spark, source, tmp_path):
 
 
 def test_deleted_source_row_leaves_gold_and_stays_in_bronze(spark, source, tmp_path):
-    run_pipeline(spark, str(tmp_path))
+    run_pipeline(spark, source, tmp_path)
     del source.rows["2024"]["row-2"]
-    run_pipeline(spark, str(tmp_path))
+    run_pipeline(spark, source, tmp_path)
 
     assert get_load_types(spark)[2:] == [("2024", "full", 1)]
     assert count_rows(spark, "bronze.raw_discharge", "is_deleted") == 1
@@ -207,5 +201,5 @@ def test_critical_check_stops_the_pipeline(spark, source, tmp_path):
     source.save("2023", "row-1", {**ROW_2023, "length_of_stay": "0"}, "T1")
 
     with pytest.raises(Exception, match="length_of_stay_is_between_1_and_120"):
-        run_pipeline(spark, str(tmp_path))
-    assert count_rows(spark, "gold.fact_discharge") == 0
+        run_pipeline(spark, source, tmp_path)
+    assert not spark.catalog.tableExists("gold.fact_discharge")

@@ -2,7 +2,7 @@ resources:
   dashboards:
     dashboard_discharge:
       display_name: dashboard_discharge
-      file_path: ../src/dashboard/dashboard_discharge.lvdash.json
+      file_path: ../src/dashboard_discharge.lvdash.json
       warehouse_id: ${var.warehouse_id}
       dataset_catalog: ${var.catalog}
       dataset_schema: gold

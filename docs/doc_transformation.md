@@ -23,7 +23,7 @@ Every cleaning rule, filter and derived column, in the order they run. Row count
 
 ## Bronze
 
-`src/bronze/raw_discharge.py`
+Notebook `bronze_discharge`, cell `raw_function`
 
 | Rule | Detail |
 |---|---|
@@ -34,7 +34,7 @@ Every cleaning rule, filter and derived column, in the order they run. Row count
 
 ## Silver
 
-`src/silver/clean_discharge.sql`
+Notebook `silver_discharge`, cell `clean_discharge`
 
 ### Columns renamed by the publisher
 

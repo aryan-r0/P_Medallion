@@ -2,7 +2,7 @@
 
 ## How it works
 
-Two scripts write one row per check to `audit.log_quality` and then stop the job if a critical check failed. Nothing after a failed check is updated, so the report tables keep the last good data, and `report_quality` shows which check failed.
+The cells `check_silver` and `check_gold` write one row per check to `silver.log_quality` and `gold.log_quality` and then stop the job if a critical check failed. Nothing after a failed check is updated, so the report tables keep the last good data, and `report_quality` shows which check failed.
 
 | Level | When it fails |
 |---|---|
@@ -48,7 +48,7 @@ All 29 are critical.
 
 ## Add a check
 
-Add one `UNION ALL` line in `src/quality/check_gold.sql`, or one line in the `stack` of `src/quality/check_silver.sql` and raise its first number by one.
+Add one `UNION ALL` line in the cell `check_gold`, or one line in the `stack` of the cell `check_silver` and raise its first number by one.
 
 ## Comparison with the source
 
@@ -65,9 +65,9 @@ The source API can add up its own rows. These totals were asked from the API on 
 
 | Part | How it was tested | Result |
 |---|---|---|
-| Landing | The real script against the real API, all four datasets | 8,561,184 rows, counts equal to the source |
+| Landing | The real code against the real API, all four datasets | 8,561,184 rows, counts equal to the source |
 | Landing, second run | The same command again | All four datasets skipped |
-| Bronze to gold | The real scripts on all rows with open source Spark 4.2 and Delta 4.4 | All 41 critical checks passed |
+| Bronze to gold | The real queries on all rows with open source Spark 4.2 and Delta 4.4 | All 41 critical checks passed |
 | Reports | All 17 on all rows, with local stand-ins for the two AI functions | Every report returns rows. `report_care_path` and `report_patient_mix` hold the same total costs as the fact. The four reasons in `report_cost_driver` add up to the change in total costs of every year |
 | Dashboard | Every query of every widget and filter on all rows | All return rows |
 | Custom charts | All 25 drawn with the same Vega-Lite library: light, dark, one region, a hospital with 11 stays, and no data at all | All are drawn without an error |

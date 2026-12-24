@@ -82,7 +82,7 @@ The four add up exactly to the change in total costs, for one hospital, a region
 
 **`report_patient_mix`** counts stays and deaths by age, gender, severity and way of arrival. `is_severe` means severity Major or Extreme.
 
-**`report_guide`** is a fixed list in `src/report/report_guide.sql`. The dashboard shows a part of it on the Data trust page, and the chatbot reads all of it. After you rename a page or a chart, change its row here too. The test `test_guide_explains_every_page_and_chart` fails when one is missing.
+**`report_guide`** is a fixed list in the cell `report_guide` of the gold notebook. The dashboard shows a part of it on the Data trust page, and the chatbot reads all of it. After you rename a page or a chart, change its row here too. The test `test_guide_explains_every_page_and_chart` fails when one is missing.
 
 The two AI reports are described [below](#ai-parts).
 
@@ -215,7 +215,7 @@ The dashboard should make people curious, not push them. It has no alarm colours
 
 ### Change it
 
-The definition is `src/dashboard/dashboard_discharge.lvdash.json`. It reads only the reports. Table names in it have no catalog, because `resources/dashboard_discharge.yml` sets the catalog of the target.
+The definition is `src/dashboard_discharge.lvdash.json`. It reads only the reports. Table names in it have no catalog, because `resources/dashboard_discharge.yml` sets the catalog of the target.
 
 Edit the dashboard in Databricks and bring the change back to the repository:
 
@@ -242,7 +242,7 @@ What keeps the AI honest:
 - The groups in the AI ranking overlap. A stay of an older Medicare patient counts under Medicare and under 70 or Older, so the bars must not be added up.
 - An AI text can still be wrong. When a text and a chart differ, the chart is right.
 
-To change the style of the texts, change the sentences in `ai_gen(...)` at the end of `src/report/report_ai_summary.sql`. To switch both off, set `is_ai_enabled` to `"false"`, see [operation](doc_operation.md#ai-and-custom-charts).
+To change the style of the texts, change the sentences in `ai_gen(...)` at the end of the cell `report_ai_summary` in the gold notebook. To switch both off, set `is_ai_enabled` to `"false"`, see [operation](doc_operation.md#ai-and-custom-charts).
 
 One more AI feature is left off on purpose. Databricks can write "Key Insights" on a dashboard when somebody opens it. It is a beta, an administrator has to allow it, and it only works when the dashboard uses the permissions of its publisher instead of its reader. That is a decision for your administrator. If you want it, add `embed_credentials: true` in `resources/dashboard_discharge.yml`.
 

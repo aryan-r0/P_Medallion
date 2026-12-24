@@ -1,6 +1,6 @@
 # Measures
 
-The measures are defined in `src/gold/metric_discharge.yml`, on top of `gold.view_discharge`. The state reports and the Genie agent read them with `measure(...)`. The hospital reports hold the sums behind the same formulas, so they can be added up for any region or hospital. Changing a formula in that file changes it in the state reports and in Genie at the next run.
+The measures are defined in the cell `metric_discharge` of the gold notebook, on top of `gold.view_discharge`. The state reports and the Genie agent read them with `measure(...)`. The hospital reports hold the sums behind the same formulas, so they can be added up for any region or hospital. Changing a formula in that file changes it in the state reports and in Genie at the next run.
 
 ```sql
 SELECT

@@ -21,7 +21,7 @@ A SPARCS row has no published identifier, so `:id` is the only reliable key. All
 
 ## How a load is chosen
 
-`src/landing/land_discharge.py` runs once per dataset and compares the source with the last manifest.
+The cell `land_discharge` of the bronze notebook runs once per dataset and compares the source with the last manifest.
 
 ```mermaid
 flowchart TD
@@ -45,7 +45,7 @@ Rows removed at the source are found by counting the rows created on or before t
 ## How a load is made safe
 
 1. Pages of 50,000 rows are read in `:id` order, each starting after the last `:id` of the page before. This is stable while the source changes and does not slow down on later pages, unlike paging by offset.
-2. When the last page is saved, the number of landed rows must equal the number the source promised, and the source must not have changed during the download. If either is false the task fails.
+2. When the last page is saved, the number of landed rows must equal the number the source promised, and the source must not have changed during the download. If either is false the notebook fails.
 3. Only then is `manifest.json` written. A folder without a manifest is ignored, so a download that stopped half way can never reach bronze.
 
 ```json
@@ -63,7 +63,7 @@ Rows removed at the source are found by counting the rows created on or before t
 
 | Layer | What it processes | How |
 |---|---|---|
-| `bronze.raw_discharge` | Manifests that are not in `audit.log_load` | `MERGE` on dataset and row id. Unchanged versions are skipped. On a full load, rows that are missing from the file get `is_deleted = true` |
+| `bronze.raw_discharge` | Manifests that are not in `bronze.log_load` | `MERGE` on dataset and row id. Unchanged versions are skipped. On a full load, rows that are missing from the file get `is_deleted = true` |
 | `silver.clean_discharge` | Bronze rows with a `bronze_loaded_at` after the latest one in silver | `MERGE` on `discharge_id` |
 | `gold.dim_*` | All active silver rows | `INSERT OVERWRITE` |
 | `gold.fact_discharge` | Silver rows with a `silver_loaded_at` after the latest one in the fact | `MERGE` on `discharge_id`. Deleted rows are removed |
@@ -81,8 +81,8 @@ After each merge, bronze counts its active rows for that dataset and compares th
 | 500 rows are corrected in the 2022 file | 500 rows are downloaded, merged and carried to the fact |
 | The 2023 file is withdrawn and published again | A full load of that one dataset. Old rows leave gold and stay in bronze with `is_deleted = true` |
 | A file gains a new column | Bronze adds the column by itself. Silver ignores it until someone decides how to clean it |
-| A file for 2025 is published | Add its id to `dataset_ids` in `databricks.yml` and deploy |
-| A run fails half way | Run the job again. Finished steps repeat without effect and pending loads continue |
+| A file for 2025 is published | Add its id to `DATASET_IDS` in the bronze notebook and deploy |
+| A run fails half way | Run the job again. Finished cells repeat without effect and pending loads continue |
 
 The first four situations are covered by `tests/test_pipeline.py`. The last one was seen during the full load in `doc_quality.md`: the run was stopped after the first dataset had reached bronze, and the next run loaded only the other three.
 

@@ -55,14 +55,18 @@ The last command prints the links to the job, the dashboard and Genie. Two parts
 ## Structure
 
 ```
-databricks.yml    bundle, variables and the dev and prod targets
-resources         job, dashboard and Genie
-src               setup, landing, bronze, silver, gold, report, quality, dashboard
-tests             pipeline and dashboard tests that run on a laptop
-docs              documentation
+databricks.yml                         bundle and the dev and prod targets
+resources                              job, dashboard and Genie
+src
+├── bronze_discharge.ipynb             API to raw table
+├── silver_discharge.ipynb             clean table and its checks
+├── gold_discharge.ipynb               star schema, measures, checks and reports
+└── dashboard_discharge.lvdash.json    dashboard
+tests                                  tests that run on a laptop
+docs                                   documentation
 ```
 
-One file builds one object, and the file, the object and the job task share the same name.
+One notebook per layer, one schema per layer, one job task per notebook. Inside a notebook, each cell builds one object and has its name as the title.
 
 ## Good to know
 

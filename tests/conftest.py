@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import sys
@@ -15,7 +16,6 @@ SOURCE_PATH = Path(__file__).parent.parent / "src"
 CATALOG = "spark_catalog"
 
 os.environ["PYSPARK_PYTHON"] = sys.executable
-sys.path += [str(SOURCE_PATH / "landing"), str(SOURCE_PATH / "bronze")]
 
 
 @pytest.fixture(scope="session")
@@ -69,16 +69,47 @@ def register_ai_functions(spark):
     spark.udf.register("ai_gen", lambda prompt: "Costs rose. | It matters. | Check the gap.")
 
 
-def run_sql_file(spark, name):
-    script = (SOURCE_PATH / name).read_text()
-    script = re.sub(r",\s*CONSTRAINT .*?(?=\n\))", "", script, flags=re.DOTALL)
-    for statement in filter(None, (part.strip() for part in script.split(";\n"))):
-        if not re.match(r"CREATE CATALOG|CREATE VOLUME|USE CATALOG", statement):
-            spark.sql(statement).collect()
+def read_notebook(name):
+    cells = json.loads((SOURCE_PATH / f"{name}.ipynb").read_text())["cells"]
+    return ["".join(cell["source"]) for cell in cells]
 
 
-def create_metric_view(spark):
-    definition = yaml.safe_load((SOURCE_PATH / "gold/metric_discharge.yml").read_text().replace("{catalog}", CATALOG))
+class NotebookExit(Exception):
+    pass
+
+
+class FakeUtilities:
+    def __init__(self, parameters):
+        self.values = dict(parameters)
+        self.widgets = self.notebook = self
+
+    def text(self, name, default):
+        self.values.setdefault(name, default)
+
+    def get(self, name):
+        return self.values[name]
+
+    def exit(self, message):
+        raise NotebookExit(message)
+
+
+class LocalSpark:
+    def __init__(self, spark):
+        self.spark = spark
+
+    def __getattr__(self, name):
+        return getattr(self.spark, name)
+
+    def sql(self, statement, args=None):
+        if re.match(r"CREATE CATALOG|CREATE VOLUME|USE CATALOG", statement):
+            return None
+        if "WITH METRICS" in statement:
+            return create_metric_view(self.spark, statement.split("$$")[1])
+        return self.spark.sql(re.sub(r",\s*CONSTRAINT .*?(?=\n\))", "", statement, flags=re.DOTALL))
+
+
+def create_metric_view(spark, definition):
+    definition = yaml.safe_load(definition)
     fields = {
         kind: [{"name": field["name"], "expr": field["expr"]} for field in definition[kind]]
         for kind in ("dimensions", "measures")
@@ -86,3 +117,20 @@ def create_metric_view(spark):
     local_definition = yaml.safe_dump({"version": 0.1, "source": definition["source"], **fields}, sort_keys=False)
     spark.sql("DROP VIEW IF EXISTS gold.metric_discharge")
     spark.sql(f"CREATE VIEW gold.metric_discharge WITH METRICS LANGUAGE YAML AS $$\n{local_definition}\n$$")
+
+
+def run_notebook(spark, name, parameters, replacements):
+    local_spark = LocalSpark(spark)
+    variables = {"spark": local_spark, "dbutils": FakeUtilities({"catalog": CATALOG, **parameters})}
+    for source in read_notebook(name):
+        if source.startswith("%sql\n"):
+            for statement in filter(None, (part.strip() for part in source.removeprefix("%sql\n").split(";\n"))):
+                result = local_spark.sql(statement)
+                if result is not None:
+                    result.collect()
+            continue
+        try:
+            exec(source, variables)
+        except NotebookExit:
+            return
+        variables.update(replacements)

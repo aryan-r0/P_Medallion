@@ -446,9 +446,11 @@ These columns mean the same in every report that has them:
 
 `report_quality` has the columns of [log_quality](#log_quality) for the latest run. `report_load` has the columns of [log_load](#log_load) and the `discharge_year` of the file.
 
-## Audit columns
+## Log columns
 
 ### log_load
+
+`bronze.log_load`, one row per load.
 
 | Column | Type | Rule |
 |---|---|---|
@@ -459,6 +461,8 @@ These columns mean the same in every report that has them:
 | `loaded_at` | TIMESTAMP | When bronze finished the load |
 
 ### log_quality
+
+`silver.log_quality` and `gold.log_quality` have the same columns, one row per check and run.
 
 | Column | Type | Rule |
 |---|---|---|

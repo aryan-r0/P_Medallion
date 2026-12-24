@@ -149,10 +149,12 @@ flowchart LR
   subgraph bronze
     landing[("landing")]
     raw_discharge[("raw_discharge")]
+    log_load[("log_load")]
   end
 
   subgraph silver
     clean_discharge[("clean_discharge")]
+    silver_quality[("log_quality")]
   end
 
   subgraph gold
@@ -171,20 +173,16 @@ flowchart LR
     fact_discharge[("fact_discharge")]
     view_discharge["view_discharge"]
     metric_discharge["metric_discharge"]
+    gold_quality[("log_quality")]
     report_state[("report_scorecard<br/>report_region<br/>report_diagnosis")]
     report_cost_driver[("report_cost_driver")]
     report_detail[("report_high_cost<br/>report_payer<br/>report_patient_group<br/>report_care_path<br/>report_patient_mix")]
     report_service_line[("report_service_line")]
     report_facility[("report_facility")]
     report_action[("report_action")]
-    report_audit["report_load<br/>report_quality"]
+    report_log["report_load<br/>report_quality"]
     report_guide[("report_guide")]
     report_ai[("report_ai_driver<br/>report_ai_summary")]
-  end
-
-  subgraph audit
-    log_load[("log_load")]
-    log_quality[("log_quality")]
   end
 
   dashboard_discharge{{"dashboard_discharge"}}
@@ -197,12 +195,13 @@ flowchart LR
   view_discharge --> metric_discharge --> report_state
   view_discharge --> report_cost_driver & report_detail & report_service_line
   report_service_line --> report_facility
-  report_state & report_cost_driver & report_detail & report_service_line & report_facility & report_audit --> report_action
+  report_state & report_cost_driver & report_detail & report_service_line & report_facility & report_log --> report_action
   view_discharge & report_action --> report_ai
-  clean_discharge & fact_discharge --> log_quality
-  log_load & log_quality & clean_discharge --> report_audit
-  report_state & report_cost_driver & report_detail & report_service_line & report_facility & report_action & report_audit & report_guide & report_ai --> dashboard_discharge
-  metric_discharge & report_state & report_cost_driver & report_detail & report_service_line & report_facility & report_action & report_audit & report_guide & report_ai --> genie_discharge
+  clean_discharge --> silver_quality
+  metric_discharge --> gold_quality
+  log_load & silver_quality & gold_quality & clean_discharge --> report_log
+  report_state & report_cost_driver & report_detail & report_service_line & report_facility & report_action & report_log & report_guide & report_ai --> dashboard_discharge
+  metric_discharge & report_state & report_cost_driver & report_detail & report_service_line & report_facility & report_action & report_log & report_guide & report_ai --> genie_discharge
   dashboard_discharge <-- Ask Genie --> genie_discharge
 ```
 
