@@ -262,7 +262,7 @@ You normally change the dashboard and the chatbot in Databricks and not in these
 |---|---|
 | `datasets` | 24 queries. Each one reads the reports, never the fact |
 | `pages` | Six pages and one page for the two filters. Each widget has a name, a position on a grid of 12 columns, the dataset it reads and its settings |
-| `uiSettings` | The color theme and the link to the chatbot. `run_discharge` adds the id here |
+| `uiSettings` | The colour theme and the link to the chatbot. `run_discharge` adds the id here |
 
 | Part of `genie_discharge.json` | Content |
 |---|---|
