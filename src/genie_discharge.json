@@ -1,0 +1,934 @@
+{
+  "version": 2,
+  "config": {
+    "sample_questions": [
+      {
+        "id": "5a01c5d15c4a49e00000000000000001",
+        "question": [
+          "What needs a decision this year?"
+        ]
+      },
+      {
+        "id": "5a01c5d15c4a49e00000000000000002",
+        "question": [
+          "Why did total costs change this year?"
+        ]
+      },
+      {
+        "id": "5a01c5d15c4a49e00000000000000003",
+        "question": [
+          "Which hospitals have the largest cost gap, and where should they start?"
+        ]
+      },
+      {
+        "id": "5a01c5d15c4a49e00000000000000004",
+        "question": [
+          "Which services use the most beds with long stays?"
+        ]
+      },
+      {
+        "id": "5a01c5d15c4a49e00000000000000005",
+        "question": [
+          "How does my hospital compare with its region?"
+        ]
+      },
+      {
+        "id": "5a01c5d15c4a49e00000000000000006",
+        "question": [
+          "Which patients leave against medical advice most often?"
+        ]
+      },
+      {
+        "id": "5a01c5d15c4a49e00000000000000007",
+        "question": [
+          "What does cost gap mean?"
+        ]
+      },
+      {
+        "id": "5a01c5d15c4a49e00000000000000008",
+        "question": [
+          "What can I see on each page of the dashboard?"
+        ]
+      },
+      {
+        "id": "5a01c5d15c4a49e00000000000000009",
+        "question": [
+          "Where does the money go after the hospital?"
+        ]
+      },
+      {
+        "id": "5a01c5d15c4a49e00000000000000010",
+        "question": [
+          "Which data checks need attention?"
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "metric_views": [
+      {
+        "identifier": "sparcs_dev.gold.metric_discharge",
+        "description": [
+          "Governed dimensions and measures for every inpatient discharge. Use measure() for every measure."
+        ],
+        "column_configs": [
+          {
+            "column_name": "age_group",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "apr_drg_description",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "apr_mdc_description",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "ccsr_diagnosis_description",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "ccsr_procedure_description",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "disposition_group",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "facility_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_county",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_service_area",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "patient_disposition",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "payer_group_1",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "payment_typology_1",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "race",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "service_line",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "type_of_admission",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "identifier": "sparcs_dev.gold.report_action",
+        "description": [
+          "The decisions for the latest year. Each row has an owner, a finding, a next step and a size."
+        ],
+        "column_configs": [
+          {
+            "column_name": "action_owner",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_ai_driver",
+        "description": [
+          "Groups of stays that changed total costs the most from the year before, found by the AI function ai_top_drivers. driver_level 1 is one group and driver_level 2 or more is a combination."
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_ai_summary",
+        "description": [
+          "Three sentences for every dashboard page, written by AI and separated by a vertical bar."
+        ],
+        "column_configs": [
+          {
+            "column_name": "page_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_care_path",
+        "description": [
+          "Discharges and costs from the payer to the kind of care to where the patient goes, for every year and hospital."
+        ],
+        "column_configs": [
+          {
+            "column_name": "care_outcome",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "care_type",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "facility_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_county",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_service_area",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "payer_group",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_cost_driver",
+        "description": [
+          "The change in total costs from the year before, split into four drivers for every hospital. The drivers add up to the change."
+        ],
+        "column_configs": [
+          {
+            "column_name": "cost_driver",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "facility_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_county",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_service_area",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_diagnosis",
+        "description": [
+          "One row per year and diagnosis for the whole state, with stays, costs, deaths and the change from the year before."
+        ],
+        "column_configs": [
+          {
+            "column_name": "ccsr_diagnosis_description",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_facility",
+        "description": [
+          "One row per hospital and year. It compares costs, stays and deaths with the regional average for the same cases and names the focus area."
+        ],
+        "column_configs": [
+          {
+            "column_name": "facility_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "focus_area",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_county",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_service_area",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "largest_gap_service_line",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_guide",
+        "description": [
+          "Explains the dashboard. guide_type is Page, Chart, Term, Data or Report. meaning says what it is and how_to_use says how to read it."
+        ],
+        "column_configs": [
+          {
+            "column_name": "guide_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "guide_type",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_high_cost",
+        "description": [
+          "Stays and costs of the most expensive stays. costs_group splits all stays of the state into Top 1%, Next 4%, Next 15% and Other 80%."
+        ],
+        "column_configs": [
+          {
+            "column_name": "costs_group",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "facility_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_county",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_service_area",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_load",
+        "description": [
+          "One row for every load of a source file, with the number of rows and the time."
+        ],
+        "column_configs": [
+          {
+            "column_name": "source_dataset_id",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_patient_group",
+        "description": [
+          "Stays, days, deaths, emergency arrivals and newborns by age, gender, race or payer. Always filter one group_type."
+        ],
+        "column_configs": [
+          {
+            "column_name": "facility_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "group_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "group_type",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_county",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_service_area",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_patient_mix",
+        "description": [
+          "Stays, days, costs and deaths by age, gender, severity and way of arrival, for every year and hospital."
+        ],
+        "column_configs": [
+          {
+            "column_name": "age_group",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "facility_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "gender",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_county",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_service_area",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "severity_of_illness",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_payer",
+        "description": [
+          "Discharges, charges and costs by main payer, for every year and hospital."
+        ],
+        "column_configs": [
+          {
+            "column_name": "facility_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_county",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_service_area",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "payer_group",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_quality",
+        "description": [
+          "The latest result of every data check."
+        ],
+        "column_configs": [
+          {
+            "column_name": "check_level",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "table_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_region",
+        "description": [
+          "One row per region and year, compared with the state."
+        ],
+        "column_configs": [
+          {
+            "column_name": "hospital_service_area",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_scorecard",
+        "description": [
+          "Ten measures for the whole state in every year, with the year before and a status."
+        ],
+        "column_configs": [
+          {
+            "column_name": "measure_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "measure_status",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "sparcs_dev.gold.report_service_line",
+        "description": [
+          "One row per year, hospital and service line, with the cost gap and the beds used by longer stays."
+        ],
+        "column_configs": [
+          {
+            "column_name": "facility_name",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_county",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "hospital_service_area",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "service_line",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      }
+    ]
+  },
+  "instructions": {
+    "text_instructions": [
+      {
+        "id": "5a02c5d15c4a49e00000000000000001",
+        "content": [
+          "The reader is an executive. Answer in one or two plain sentences first, then show the numbers. Compare with the year before or with the regional average when you can.\n",
+          "You are the guide to the Hospital Discharge Dashboard and its reports. The dashboard has six pages: Executive Overview, Financial Overview, Hospital Overview, Service Overview, Patient Overview and Data Quality Overview.\n",
+          "Use report_guide for questions about the dashboard, a page, a chart, a word, a measure, a report or the source data. Filter guide_type to Page, Chart, Term, Report or Data, and search guide_name and meaning with ILIKE.\n",
+          "Use report_scorecard to say if the state is better or worse than the year before.\n",
+          "Use report_care_path for the way from payer to care to where the patient goes. Use report_patient_mix for age, gender and severity. Use report_patient_group to compare groups of patients.\n",
+          "Use report_quality for data checks and report_load for how recent the data is.\n",
+          "report_ai_driver and report_ai_summary are written by AI. Say so when you use them, and prefer the other reports for exact numbers.\n",
+          "When the data cannot answer a question, say so and say what is missing. Never guess a number.\n",
+          "Use the latest year in the data when the user does not name a year.\n",
+          "Each row of the source is one inpatient discharge, not one patient.\n",
+          "Answer counts, averages and rates with metric_discharge and wrap every measure in measure().\n",
+          "Use report_action for questions about decisions, priorities or next steps.\n",
+          "Use report_cost_driver for questions about why total costs changed. Sum costs_change.\n",
+          "Use report_facility when the question compares hospitals. Use report_service_line when it compares services.\n",
+          "costs_index, length_of_stay_index and mortality_index compare a hospital with its own region for the same diagnosis group, severity and risk of mortality. 1 is average, 1.2 is 20 percent more.\n",
+          "In metric_discharge, measures that start with region_ compare with the region and measures that start with state_ compare with the state. Use state_ measures to compare regions.\n",
+          "costs_gap is the amount above the regional average. It shows where to look first. Never call it a guaranteed saving. bed_gap_count is the number of beds used every day by stays longer than the regional average. Do not add the two together.\n",
+          "A high mortality_index is a reason to review cases. It can come from hospitals that care for dying patients. Never call it proof of bad care.\n",
+          "Leave out hospitals where focus_area is Too small to judge or Check cost data when you rank indexes.\n",
+          "Charges are the amounts billed. Costs are the estimated costs of care. When the user says cost or spend, use costs. When the user says bill or charge, use charges.\n",
+          "All rates are stored as fractions between 0 and 1. Show them as percentages.\n",
+          "Costs are not adjusted for inflation.\n",
+          "The patient_id, discharge_id, admission_date and discharge_date columns are synthetic. Refuse questions about readmissions, repeat patients, months, seasons or weekdays and explain that the public files only publish the discharge year.\n",
+          "Length of stay is capped at 120 days in the source, so averages for very long stays are slightly low.\n",
+          "Rows where the hospital is Redacted for Confidentiality have no hospital, county or area. Exclude them when ranking hospitals, counties or areas.\n",
+          "Facility names, diagnoses, procedures, DRGs and MDCs are stored in upper case.\n",
+          "Payer questions refer to the primary payer, payment_typology_1 or payer_group_1, unless the user names the secondary or tertiary payer.\n"
+        ]
+      }
+    ],
+    "example_question_sqls": [
+      {
+        "id": "5a03c5d15c4a49e00000000000000001",
+        "question": [
+          "What needs a decision this year?"
+        ],
+        "sql": [
+          "SELECT\n  action_owner,\n  finding,\n  next_step,\n  action_size\nFROM sparcs_dev.gold.report_action\nORDER BY action_order"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000002",
+        "question": [
+          "Why did total costs change this year?"
+        ],
+        "sql": [
+          "SELECT\n  cost_driver,\n  sum(costs_change) AS costs_change\nFROM sparcs_dev.gold.report_cost_driver\nWHERE discharge_year = (SELECT max(discharge_year) FROM sparcs_dev.gold.report_cost_driver)\nGROUP BY ALL\nORDER BY costs_change DESC"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000003",
+        "question": [
+          "Which hospitals have the largest cost gap, and where should they start?"
+        ],
+        "sql": [
+          "SELECT\n  facility_name,\n  hospital_service_area,\n  costs_gap,\n  costs_index,\n  length_of_stay_index,\n  focus_area,\n  largest_gap_service_line\nFROM sparcs_dev.gold.report_facility\nWHERE discharge_year = (SELECT max(discharge_year) FROM sparcs_dev.gold.report_facility)\nORDER BY costs_gap DESC\nLIMIT 10"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000004",
+        "question": [
+          "Which services use the most beds with long stays?"
+        ],
+        "sql": [
+          "SELECT\n  service_line,\n  sum(bed_gap_count) AS bed_gap_count,\n  sum(costs_gap) AS costs_gap\nFROM sparcs_dev.gold.report_service_line\nWHERE discharge_year = (SELECT max(discharge_year) FROM sparcs_dev.gold.report_service_line)\nGROUP BY ALL\nORDER BY bed_gap_count DESC\nLIMIT 10"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000005",
+        "question": [
+          "How does Strong Memorial Hospital compare with its region?"
+        ],
+        "sql": [
+          "SELECT\n  discharge_year,\n  discharge_count,\n  average_costs,\n  costs_index,\n  length_of_stay_index,\n  mortality_index,\n  costs_gap,\n  focus_area\nFROM sparcs_dev.gold.report_facility\nWHERE facility_name = 'STRONG MEMORIAL HOSPITAL'\nORDER BY discharge_year"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000006",
+        "question": [
+          "Which patients leave against medical advice most often?"
+        ],
+        "sql": [
+          "SELECT\n  payer_group_1,\n  measure(left_against_medical_advice_rate) AS left_against_medical_advice_rate,\n  measure(discharge_count) AS discharge_count\nFROM sparcs_dev.gold.metric_discharge\nWHERE discharge_year = (SELECT max(discharge_year) FROM sparcs_dev.gold.report_facility)\nGROUP BY ALL\nORDER BY left_against_medical_advice_rate DESC"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000007",
+        "question": [
+          "How many discharges were there each year and what did they cost?"
+        ],
+        "sql": [
+          "SELECT\n  discharge_year,\n  measure(discharge_count) AS discharge_count,\n  measure(total_costs) AS total_costs,\n  measure(average_costs) AS average_costs,\n  measure(average_costs_per_day) AS average_costs_per_day\nFROM sparcs_dev.gold.metric_discharge\nGROUP BY ALL\nORDER BY discharge_year"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000008",
+        "question": [
+          "Which regions cost more than the state average for the same cases?"
+        ],
+        "sql": [
+          "SELECT\n  hospital_service_area,\n  measure(state_costs_index) AS state_costs_index,\n  measure(state_length_of_stay_index) AS state_length_of_stay_index,\n  measure(average_costs) AS average_costs\nFROM sparcs_dev.gold.metric_discharge\nWHERE discharge_year = (SELECT max(discharge_year) FROM sparcs_dev.gold.report_facility)\n  AND hospital_service_area <> 'Redacted for Confidentiality'\nGROUP BY ALL\nORDER BY state_costs_index DESC"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000009",
+        "question": [
+          "What share of discharges does each primary payer group cover?"
+        ],
+        "sql": [
+          "WITH payer AS (\n  SELECT\n    payer_group_1,\n    measure(discharge_count) AS discharge_count\n  FROM sparcs_dev.gold.metric_discharge\n  GROUP BY ALL\n)\nSELECT\n  payer_group_1,\n  discharge_count,\n  try_divide(discharge_count, sum(discharge_count) OVER ()) AS discharge_share_rate\nFROM payer\nORDER BY discharge_count DESC"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000010",
+        "question": [
+          "What does cost gap mean?"
+        ],
+        "sql": [
+          "SELECT\n  guide_name,\n  meaning,\n  how_to_use\nFROM sparcs_dev.gold.report_guide\nWHERE guide_type = 'Term'\n  AND guide_name ILIKE '%cost gap%'"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000011",
+        "question": [
+          "What can I see on each page of the dashboard?"
+        ],
+        "sql": [
+          "SELECT\n  guide_name,\n  meaning,\n  how_to_use\nFROM sparcs_dev.gold.report_guide\nWHERE guide_type = 'Page'"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000012",
+        "question": [
+          "What does the radar chart show?"
+        ],
+        "sql": [
+          "SELECT\n  guide_name,\n  meaning,\n  how_to_use\nFROM sparcs_dev.gold.report_guide\nWHERE guide_type = 'Chart'\n  AND how_to_use ILIKE '%radar%'"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000013",
+        "question": [
+          "Where does the money go after the hospital?"
+        ],
+        "sql": [
+          "SELECT\n  payer_group,\n  care_type,\n  care_outcome,\n  sum(total_costs) AS total_costs,\n  sum(discharge_count) AS discharge_count\nFROM sparcs_dev.gold.report_care_path\nWHERE discharge_year = (SELECT max(discharge_year) FROM sparcs_dev.gold.report_care_path)\nGROUP BY ALL\nORDER BY total_costs DESC\nLIMIT 10"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000014",
+        "question": [
+          "Are we better or worse than last year?"
+        ],
+        "sql": [
+          "SELECT\n  measure_name,\n  measure_value,\n  previous_value,\n  change_rate,\n  measure_status\nFROM sparcs_dev.gold.report_scorecard\nWHERE discharge_year = (SELECT max(discharge_year) FROM sparcs_dev.gold.report_scorecard)\nORDER BY measure_order"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000015",
+        "question": [
+          "Which data checks need attention?"
+        ],
+        "sql": [
+          "SELECT\n  table_name,\n  check_name,\n  check_level,\n  failed_row_count\nFROM sparcs_dev.gold.report_quality\nWHERE NOT is_passed\nORDER BY check_level, failed_row_count DESC"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000016",
+        "question": [
+          "When was the data loaded?"
+        ],
+        "sql": [
+          "SELECT\n  discharge_year,\n  max(loaded_at) AS loaded_at,\n  max(source_updated_at) AS source_updated_at\nFROM sparcs_dev.gold.report_load\nGROUP BY ALL\nORDER BY discharge_year"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000017",
+        "question": [
+          "Which groups of patients add the most costs?"
+        ],
+        "sql": [
+          "SELECT\n  driver_name,\n  costs_change,\n  costs_growth_rate\nFROM sparcs_dev.gold.report_ai_driver\nWHERE driver_level = 1\nORDER BY costs_change DESC\nLIMIT 10"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000018",
+        "question": [
+          "What does the Financial Overview page tell me?"
+        ],
+        "sql": [
+          "SELECT summary\nFROM sparcs_dev.gold.report_ai_summary\nWHERE page_name = 'Financial Overview'"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000019",
+        "question": [
+          "Which diagnoses cause the most deaths?"
+        ],
+        "sql": [
+          "SELECT\n  ccsr_diagnosis_description,\n  death_count,\n  death_share_rate,\n  mortality_rate\nFROM sparcs_dev.gold.report_diagnosis\nWHERE discharge_year = (SELECT max(discharge_year) FROM sparcs_dev.gold.report_diagnosis)\nORDER BY death_count DESC\nLIMIT 10"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000020",
+        "question": [
+          "How many patients of 70 or older were very ill?"
+        ],
+        "sql": [
+          "SELECT\n  sum(discharge_count) FILTER (WHERE is_severe) AS severe_count,\n  sum(discharge_count) AS discharge_count,\n  try_divide(sum(discharge_count) FILTER (WHERE is_severe), sum(discharge_count)) AS severe_rate\nFROM sparcs_dev.gold.report_patient_mix\nWHERE discharge_year = (SELECT max(discharge_year) FROM sparcs_dev.gold.report_patient_mix)\n  AND age_group = '70 or Older'"
+        ]
+      },
+      {
+        "id": "5a03c5d15c4a49e00000000000000021",
+        "question": [
+          "How much do the most expensive stays cost?"
+        ],
+        "sql": [
+          "SELECT\n  costs_group,\n  sum(discharge_count) AS discharge_count,\n  sum(total_costs) AS total_costs\nFROM sparcs_dev.gold.report_high_cost\nWHERE discharge_year = (SELECT max(discharge_year) FROM sparcs_dev.gold.report_high_cost)\nGROUP BY ALL\nORDER BY total_costs DESC"
+        ]
+      }
+    ]
+  },
+  "benchmarks": {
+    "questions": [
+      {
+        "id": "5a04c5d15c4a49e00000000000000001",
+        "question": [
+          "What was the total number of discharges in 2023?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT measure(discharge_count) AS discharge_count\nFROM sparcs_dev.gold.metric_discharge\nWHERE discharge_year = 2023"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5a04c5d15c4a49e00000000000000002",
+        "question": [
+          "Which hospital service area had the highest average costs per discharge in 2024?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT\n  hospital_service_area,\n  measure(average_costs) AS average_costs\nFROM sparcs_dev.gold.metric_discharge\nWHERE discharge_year = 2024\n  AND hospital_service_area <> 'Redacted for Confidentiality'\nGROUP BY ALL\nORDER BY average_costs DESC\nLIMIT 1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5a04c5d15c4a49e00000000000000003",
+        "question": [
+          "What percentage of Medicaid patients left against medical advice?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT measure(left_against_medical_advice_rate) AS left_against_medical_advice_rate\nFROM sparcs_dev.gold.metric_discharge\nWHERE payment_typology_1 = 'Medicaid'"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5a04c5d15c4a49e00000000000000004",
+        "question": [
+          "What is the in-hospital death rate for patients aged 70 or older?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT measure(mortality_rate) AS mortality_rate\nFROM sparcs_dev.gold.metric_discharge\nWHERE age_group = '70 or Older'"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5a04c5d15c4a49e00000000000000005",
+        "question": [
+          "What is the average length of stay for septicemia by year?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT\n  discharge_year,\n  measure(average_length_of_stay) AS average_length_of_stay\nFROM sparcs_dev.gold.metric_discharge\nWHERE ccsr_diagnosis_description = 'SEPTICEMIA'\nGROUP BY ALL\nORDER BY discharge_year"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5a04c5d15c4a49e00000000000000006",
+        "question": [
+          "How many hospitals reported discharges in Kings county in 2024?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT measure(facility_count) AS facility_count\nFROM sparcs_dev.gold.metric_discharge\nWHERE discharge_year = 2024\n  AND hospital_county = 'Kings'"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5a04c5d15c4a49e00000000000000007",
+        "question": [
+          "Which cost driver added the most to total costs in 2024?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT\n  cost_driver,\n  sum(costs_change) AS costs_change\nFROM sparcs_dev.gold.report_cost_driver\nWHERE discharge_year = 2024\nGROUP BY ALL\nORDER BY costs_change DESC\nLIMIT 1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5a04c5d15c4a49e00000000000000008",
+        "question": [
+          "Which hospital had the largest cost gap in 2024?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT\n  facility_name,\n  costs_gap\nFROM sparcs_dev.gold.report_facility\nWHERE discharge_year = 2024\nORDER BY costs_gap DESC\nLIMIT 1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5a04c5d15c4a49e00000000000000009",
+        "question": [
+          "What does stay index mean?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT\n  meaning,\n  how_to_use\nFROM sparcs_dev.gold.report_guide\nWHERE guide_type = 'Term'\n  AND guide_name = 'Stay index'"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5a04c5d15c4a49e00000000000000010",
+        "question": [
+          "How many critical data checks failed in the latest run?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT count(1) AS failed_check_count\nFROM sparcs_dev.gold.report_quality\nWHERE check_level = 'critical'\n  AND NOT is_passed"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5a04c5d15c4a49e00000000000000011",
+        "question": [
+          "How much did births paid by Medicaid cost in 2024?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT sum(total_costs) AS total_costs\nFROM sparcs_dev.gold.report_care_path\nWHERE discharge_year = 2024\n  AND payer_group = 'Medicaid'\n  AND care_type = 'Births'"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5a04c5d15c4a49e00000000000000012",
+        "question": [
+          "Which page of the dashboard shows the county map?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT\n  guide_name,\n  how_to_use\nFROM sparcs_dev.gold.report_guide\nWHERE guide_type = 'Chart'\n  AND how_to_use ILIKE '%county map%'"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

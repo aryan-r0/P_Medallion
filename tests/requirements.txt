@@ -1,0 +1,5 @@
+delta-spark==4.4.1
+pyspark==4.2.0
+pytest
+pyyaml
+requests
