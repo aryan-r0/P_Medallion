@@ -7,7 +7,7 @@
 | A Databricks workspace | Unity Catalog and serverless compute switched on |
 | A SQL warehouse | The project looks for one named `Serverless Starter Warehouse`, which new workspaces have |
 | Permissions | Create a catalog, create a job, use the warehouse |
-| Databricks CLI | Version 1.33.0 or later |
+| Databricks CLI | Version 1.3.0 or later. Not needed when you deploy [in the browser](#free-edition) |
 | Outbound internet access | Serverless compute must be able to reach `health.data.ny.gov` |
 
 ## AI and custom charts
@@ -84,73 +84,44 @@ Nobody needs access to bronze or silver to read a report.
 
 ## Free Edition
 
-Databricks Free Edition has [limits](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations) that change the first run:
+Everything runs inside Databricks Free Edition, in the browser. Nothing is installed or downloaded on your computer.
 
-| Limit | Effect |
-|---|---|
-| Notebooks only reach a list of trusted sites | The bronze notebook probably cannot call `health.data.ny.gov`. Your own computer downloads the data instead |
-| A daily compute quota | If the first run uses it up, run the job again the next day. Bronze continues where it stopped |
-| Some AI models and previews are missing | The AI texts or the custom charts can stay empty. See [AI and custom charts](#ai-and-custom-charts) |
+**1. Verify your account.** Click **Verify identity** in the top bar and sign in with LinkedIn. Free Edition only lets notebooks reach a [list of trusted sites](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations), and verified accounts get higher limits. If the button is not there, go on.
 
-**1. Install the tools.** You need the Databricks CLI 1.33.0 or later and Python 3. Open a new terminal afterwards and check with `databricks -v`.
+**2. Get the project.** In the sidebar, open **Workspace** and your home folder. Click **Create**, then **Git folder**, and paste this address:
 
-| Windows (PowerShell) | Mac (Terminal) |
-|---|---|
-| `winget install Databricks.DatabricksCLI` | `brew install databricks/tap/databricks` |
-| `winget install Python.Python.3.13` | `brew install python` |
-
-**2. Open the project folder.** Unzip the project and go to the folder that holds `databricks.yml`.
-
-```bash
-cd path/to/P_Medallion
+```
+https://github.com/aryan-r0/P_Medallion.git
 ```
 
-**3. Sign in.** Copy the address of your workspace from the browser, up to `.com`.
+Click **Create Git folder**. The project is public, so no password or token is needed.
 
-```bash
-databricks auth login --host https://<your-workspace>.cloud.databricks.com
-```
+**3. Choose the branch.** If the folder only shows a `README.md`, the pull request is not merged yet. Click the branch name next to the folder name and choose `claude/project-thread-utc954`.
 
-**4. Create the job, the catalog and the landing volume.**
+**4. Run the three notebooks.** Open the folder `src`. Open each notebook, choose **Serverless** as the compute and click **Run all**. Wait until one is finished before you start the next.
 
-```bash
-databricks bundle deploy --select jobs.job_discharge
-databricks bundle run job_discharge --only bronze_discharge --params is_landing_enabled=false
-```
+| Order | Notebook | What you see at the end |
+|---|---|---|
+| 1 | `bronze_discharge` | Four lines, one for each year, that end with `as full` |
+| 2 | `silver_discharge` | The last cell, `check_silver`, has no error |
+| 3 | `gold_discharge` | The cell `report_guide` and everything above it has no error |
 
-**5. Download the data on your computer.** `src/land_discharge.py` runs the same cell that the bronze notebook uses.
+**5. Create the dashboard, the chatbot and the job.** Open `databricks.yml`, click the **Deployments** icon, choose the target `dev` and click **Deploy**. All three then appear under **Bundle resources**. Click one to open it.
 
-| Windows (PowerShell) | Mac (Terminal) |
-|---|---|
-| `python -m venv .venv` | `python3 -m venv .venv` |
-| `.venv\Scripts\python -m pip install requests` | `.venv/bin/python -m pip install requests` |
-| `.venv\Scripts\python src/land_discharge.py` | `.venv/bin/python src/land_discharge.py` |
-
-It prints one line for each year when that year is complete, and nothing before that. The four years take about 0.9 GB. If the connection breaks, run the last line again. Complete years are not downloaded twice.
-
-**6. Copy the files to Databricks and run the job.**
-
-```bash
-databricks fs cp -r landing dbfs:/Volumes/sparcs_dev/bronze/landing --overwrite
-databricks bundle run job_discharge --params is_landing_enabled=false
-```
-
-**7. Create the dashboard and the chatbot.**
-
-```bash
-databricks bundle deploy
-databricks bundle summary
-```
-
-The last command prints the links to the job, the dashboard and the Genie space.
-
-**8. Check the result.** Run this in the SQL editor. It returns 8,561,184.
+**6. Check the result.** Open the SQL editor and run this. It returns 8,561,184.
 
 ```sql
 SELECT count(*) FROM sparcs_dev.gold.fact_discharge;
 ```
 
-For new data, repeat steps 5 and 6. Keep the `landing` folder. It holds the watermarks, so the next download only fetches what changed. To stop the job from calling the API at all, set `is_landing_enabled` to `"false"` in `resources/job_discharge.yml`.
+To load new data later, run the job `job_discharge` from **Bundle resources**, or run the three notebooks again. Only what changed at the source is downloaded.
+
+| Problem | What to do |
+|---|---|
+| The cell `land_discharge` stops with `Failed to resolve 'health.data.ny.gov'` or `Temporary failure in name resolution` | Free Edition blocks the source for your account. Verify the account in step 1 and try again. [One user](https://github.com/VirtueMe/stavangerparking/issues/121) got access two days after verifying |
+| Compute stops because of the daily quota | Open the same notebook the next day and click **Run all** again. Years that are complete are not downloaded twice |
+| Only `report_ai_driver` or `report_ai_summary` fails | The AI function is not available. All other reports are complete, so go on with step 5. The AI boxes stay empty |
+| A chart shows a message instead of a chart | See [AI and custom charts](#ai-and-custom-charts) |
 
 ## Common changes
 
