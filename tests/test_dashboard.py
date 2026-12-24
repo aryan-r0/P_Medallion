@@ -1,15 +1,14 @@
 import json
 import re
 
-import yaml
 from conftest import SOURCE_PATH, read_notebook
 
-DASHBOARD = json.loads((SOURCE_PATH / "dashboard_discharge.lvdash.json").read_text())
+DASHBOARD = json.loads((SOURCE_PATH / "dashboard_discharge.json").read_text())
 PAGES = [page for page in DASHBOARD["pages"] if page["pageType"] == "PAGE_TYPE_CANVAS"]
 WIDGETS = [item["widget"] for page in PAGES for item in page["layout"]]
 GOLD = read_notebook("gold_discharge")
 GUIDE = next(source for source in GOLD if "gold.report_guide" in source)
-GENIE = yaml.safe_load((SOURCE_PATH.parent / "resources/genie_discharge.yml").read_text())["resources"]["genie_spaces"]
+GENIE = json.loads((SOURCE_PATH / "genie_discharge.json").read_text())
 
 
 def test_every_row_of_a_page_is_full():
@@ -48,8 +47,7 @@ def test_guide_explains_every_page_and_chart():
 
 
 def test_chatbot_knows_every_report():
-    assert DASHBOARD["uiSettings"]["genieSpace"]["overrideId"] == "${resources.genie_spaces.genie_discharge.id}"
-    tables = [table["identifier"] for table in GENIE["genie_discharge"]["serialized_space"]["data_sources"]["tables"]]
+    tables = [table["identifier"] for table in GENIE["data_sources"]["tables"]]
     reports = sorted(set(re.findall(r"CREATE .*gold\.(report_\w+)", "\n".join(GOLD))))
     assert len(reports) == 17
-    assert tables == [f"${{var.catalog}}.gold.{report}" for report in reports]
+    assert tables == [f"sparcs_dev.gold.{report}" for report in reports]

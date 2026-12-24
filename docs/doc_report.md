@@ -6,16 +6,16 @@ Everything here is built for a reader who has five minutes. It answers four ques
 
 | Reader | Their question | Dashboard page | Reports |
 |---|---|---|---|
-| CEO | What needs a decision, and which hospitals stand out? | Summary, Hospitals | `report_action`, `report_scorecard`, `report_facility`, `report_region` |
-| CFO | Why do costs change, and who pays? | Money | `report_cost_driver`, `report_ai_driver`, `report_high_cost`, `report_payer`, `report_care_path` |
-| COO | Which services block beds and cost too much? | Services | `report_service_line` |
-| CMO | Where do patients die or leave, and is care equal? | Services, Patients | `report_diagnosis`, `report_patient_group`, `report_patient_mix`, `report_facility` |
-| CTO | Can we trust the numbers, and are they up to date? | Data trust | `report_quality`, `report_load` |
+| CEO | What needs a decision, and which hospitals stand out? | Executive Overview, Hospital Overview | `report_action`, `report_scorecard`, `report_facility`, `report_region` |
+| CFO | Why do costs change, and who pays? | Financial Overview | `report_cost_driver`, `report_ai_driver`, `report_high_cost`, `report_payer`, `report_care_path` |
+| COO | Which services block beds and cost too much? | Service Overview | `report_service_line` |
+| CMO | Where do patients die or leave, and is care equal? | Service Overview, Patient Overview | `report_diagnosis`, `report_patient_group`, `report_patient_mix`, `report_facility` |
+| CTO | Can we trust the numbers, and are they up to date? | Data Quality Overview | `report_quality`, `report_load` |
 | Everybody | What does this page say, and what does this word mean? | All pages | `report_ai_summary`, `report_guide` |
 
 ## The 17 reports
 
-Fifteen are tables that the job rebuilds on every run. `report_quality` and `report_load` are views, so they show a problem at once. Every column is in the [data dictionary](doc_data_dictionary.md#report-columns).
+Fifteen are tables that every run rebuilds. `report_quality` and `report_load` are views, so they show a problem at once. Every column is in the [data dictionary](doc_data_dictionary.md#report-columns).
 
 | Report | One row is | Rows | It answers |
 |---|---|---|---|
@@ -82,24 +82,24 @@ The four add up exactly to the change in total costs, for one hospital, a region
 
 **`report_patient_mix`** counts stays and deaths by age, gender, severity and way of arrival. `is_severe` means severity Major or Extreme.
 
-**`report_guide`** is a fixed list in the cell `report_guide` of the gold notebook. The dashboard shows a part of it on the Data trust page, and the chatbot reads all of it. After you rename a page or a chart, change its row here too. The test `test_guide_explains_every_page_and_chart` fails when one is missing.
+**`report_guide`** is a fixed list in the cell `report_guide` of the gold notebook. The dashboard shows a part of it on the Data Quality Overview page, and the chatbot reads all of it. After you rename a page or a chart, change its row here too. The test `test_guide_explains_every_page_and_chart` fails when one is missing.
 
 The two AI reports are described [below](#ai-parts).
 
 ## Dashboard
 
-`dashboard_discharge` has six pages. It always shows the latest year, so nobody has to choose one. Two filters, Region and Hospital, turn the state view into the view of one hospital.
+The Hospital Discharge Dashboard has six pages. It always shows the latest year, so nobody has to choose one. Two filters, Region and Hospital, turn the state view into the view of one hospital.
 
-| Page | Title | Filters |
+| Page | Question it answers | Filters |
 |---|---|---|
-| Summary | How are New York hospitals doing? | No, whole state |
-| Money | Why do costs change, and who pays? | Yes, except the AI ranking |
-| Hospitals | Which hospitals should we look at first? | Yes |
-| Services | Which services need attention? | Yes, except the diagnosis table |
-| Patients | Do all patients get the same care? | Yes |
-| Data trust | Can we trust these numbers? | No |
+| Executive Overview | How are New York hospitals doing? | No, whole state |
+| Financial Overview | Why do costs change, and who pays? | Yes, except the AI ranking |
+| Hospital Overview | Which hospitals should we look at first? | Yes |
+| Service Overview | Which services need attention? | Yes, except the diagnosis table |
+| Patient Overview | Do all patients get the same care? | Yes |
+| Data Quality Overview | Can we trust these numbers? | No |
 
-On the Hospitals page the region charts follow the Region filter only. The AI texts always describe the whole state.
+On the Hospital Overview page the region charts follow the Region filter only. The AI texts always describe the whole state.
 
 Every page has the same order: title, AI summary, numbers, charts, table, questions for the chatbot, next page.
 
@@ -107,7 +107,7 @@ Every page has the same order: title, AI summary, numbers, charts, table, questi
 
 Charts marked with ★ are custom charts, written in Vega-Lite inside the dashboard. Many of them have no built-in version in Databricks. The others are custom too, so that order, labels and colours follow the same rules everywhere. They need one workspace setting, see [operation](doc_operation.md#ai-and-custom-charts).
 
-**Summary**
+**Executive Overview**
 
 | Question | Visual |
 |---|---|
@@ -119,7 +119,7 @@ Charts marked with ★ are custom charts, written in Vega-Lite inside the dashbo
 | What grew fastest? | Line chart |
 | Better or worse than last year? | Table |
 
-**Money**
+**Financial Overview**
 
 | Question | Visual |
 |---|---|
@@ -134,7 +134,7 @@ Charts marked with ★ are custom charts, written in Vega-Lite inside the dashbo
 | Which regions became more expensive? | Range chart ★ |
 | Which payer is growing? | Stacked area chart |
 
-**Hospitals**
+**Hospital Overview**
 
 | Question | Visual |
 |---|---|
@@ -148,7 +148,7 @@ Charts marked with ★ are custom charts, written in Vega-Lite inside the dashbo
 | Where do costs per discharge rise fastest? | Bar chart |
 | Find your hospital | Table |
 
-**Services**
+**Service Overview**
 
 | Question | Visual |
 |---|---|
@@ -162,7 +162,7 @@ Charts marked with ★ are custom charts, written in Vega-Lite inside the dashbo
 | Which services block the most beds? | Bar chart |
 | Which diagnoses cause the most deaths? | Table |
 
-**Patients**
+**Patient Overview**
 
 | Question | Visual |
 |---|---|
@@ -177,7 +177,7 @@ Charts marked with ★ are custom charts, written in Vega-Lite inside the dashbo
 | Who leaves before the care is finished? | Bar chart |
 | Who arrives through the emergency department? | Bar chart |
 
-**Data trust**
+**Data Quality Overview**
 
 | Question | Visual |
 |---|---|
@@ -198,12 +198,12 @@ A chart type is only used when it answers its question better than a bar chart. 
 | Principle | What we did |
 |---|---|
 | Answer first | The first page holds the numbers and the decisions. Detail comes on the next pages |
-| One page, one question | Every page and chart has a question as its title, and the chart is the answer |
+| One page, one question | Every page starts with its question and every chart has one as its title. The chart is the answer |
 | Few choices | Five numbers at the top at most, and two filters. More choice makes people slower |
 | Variety with a reason | A new kind of chart wakes up attention, so every page mixes several. The question decides the chart, and the line under the title says how to read it |
 | Compare, always | A number alone says little. The scorecard shows last year, an index shows the regional average, and a sorted chart shows the others |
 | Recognize, do not remember | The line under a title explains the chart. Nobody has to know what an index is |
-| Colour has a meaning | Orange marks a gap or a problem, blue is normal, grey is the background. Status is also written as a word or shown by position, so it works for colour-blind readers |
+| One colour theme | All pages, charts and tables use the same few colours. Blue is normal or better, orange means look here, grey is the background or an earlier year. Status is also written as a word or shown by position, so it works for colour-blind readers |
 | Same place, same thing | Title, explanation, numbers, charts, table and next step come in the same order on every page |
 | Largest first | Bars and tables are sorted, so the eye lands on the most important row |
 | Help is one click away | Every page suggests three questions for the chatbot, so nobody starts with an empty box |
@@ -215,15 +215,18 @@ The dashboard should make people curious, not push them. It has no alarm colours
 
 ### Change it
 
-The definition is `src/dashboard_discharge.lvdash.json`. It reads only the reports. Table names in it have no catalog, because `resources/dashboard_discharge.yml` sets the catalog of the target.
+Change the dashboard directly in Databricks. `run_discharge` never overwrites it, see [operation](doc_operation.md#change-the-dashboard-or-the-chatbot). The original definition is `src/dashboard_discharge.json`, and it reads only the reports.
 
-Edit the dashboard in Databricks and bring the change back to the repository:
+The theme is in the settings of the dashboard, under **Theme**. These are its colours:
 
-```bash
-databricks bundle generate dashboard --resource dashboard_discharge --force
-```
-
-This command writes the real id of your Genie space into the file. Put `${resources.genie_spaces.genie_discharge.id}` back as the value of `overrideId`, so that dev and prod each open their own space.
+| Colour | Code | Meaning |
+|---|---|---|
+| Blue | `#257de0` | Normal, better or below average. The latest year |
+| Dark blue | `#1b4f96` | The first or largest group, and totals |
+| Light blue | `#8fbcf0` | A second group next to blue |
+| Orange | `#f47230` | Look here: worse, above average or a raised cost |
+| Dark orange | `#9a3412` | A failed check |
+| Grey | `#a9b1b8` | Neutral, an earlier year or a comparison |
 
 To change a custom chart, open it in the dashboard editor and change its Vega-Lite text. The [Vega-Lite examples](https://vega.github.io/vega-lite/examples/) show what each part does.
 
@@ -232,8 +235,8 @@ To change a custom chart, open it in the dashboard editor and change its Vega-Li
 | Part | Where | What it does | How it works |
 |---|---|---|---|
 | AI summary | Top of every page | Says in three sentences what the numbers show, why it matters and what to check next | `report_ai_summary`. SQL calculates the facts, and `ai_gen` writes the text |
-| AI ranking | Money page, "Which groups add the most costs?" | Finds the groups that added most to the change in costs since last year | `report_ai_driver`. `ai_top_drivers` compares every region, service, payer, age and severity |
-| Chatbot | "Ask Genie" at the top of the dashboard | Answers questions in plain language | `genie_discharge`, see below |
+| AI ranking | Financial Overview, "Which groups add the most costs?" | Finds the groups that added most to the change in costs since last year | `report_ai_driver`. `ai_top_drivers` compares every region, service, payer, age and severity |
+| Chatbot | "Ask Genie" at the top of the dashboard | Answers questions in plain language | Hospital Discharge Assistant, see below |
 
 What keeps the AI honest:
 
@@ -242,18 +245,18 @@ What keeps the AI honest:
 - The groups in the AI ranking overlap. A stay of an older Medicare patient counts under Medicare and under 70 or Older, so the bars must not be added up.
 - An AI text can still be wrong. When a text and a chart differ, the chart is right.
 
-To change the style of the texts, change the sentences in `ai_gen(...)` at the end of the cell `report_ai_summary` in the gold notebook. To switch both off, set `is_ai_enabled` to `"false"`, see [operation](doc_operation.md#ai-and-custom-charts).
+To change the style of the texts, change the sentences in `ai_gen(...)` at the end of the cell `report_ai_summary` in the gold notebook. To switch both off, set `is_ai_enabled` to `false`, see [operation](doc_operation.md#ai-and-custom-charts).
 
-One more AI feature is left off on purpose. Databricks can write "Key Insights" on a dashboard when somebody opens it. It is a beta, an administrator has to allow it, and it only works when the dashboard uses the permissions of its publisher instead of its reader. That is a decision for your administrator. If you want it, add `embed_credentials: true` in `resources/dashboard_discharge.yml`.
+One more AI feature is left off on purpose. Databricks can write "Key Insights" on a dashboard when somebody opens it. It is a beta, an administrator has to allow it, and it only works when the dashboard uses the permissions of its publisher instead of its reader. That is a decision for your administrator. If you want it, publish the dashboard again in Databricks and choose to share your data permissions.
 
 ## Genie
 
-`genie_discharge` is the chatbot. It answers questions about the reports, the dashboard, the data, the insights and the measures. It reads all 17 reports and `metric_discharge`, so every answer uses the documented measures, and every answer shows its SQL.
+The Hospital Discharge Assistant is the chatbot. It answers questions about the reports, the dashboard, the data, the insights and the measures. It reads all 17 reports and `metric_discharge`, so every answer uses the documented measures, and every answer shows its SQL.
 
 | Where | How |
 |---|---|
 | In the dashboard | Click "Ask Genie" at the top of any page. Every page shows three questions to start with |
-| On its own | Open the Genie space. `databricks bundle summary` prints the link |
+| On its own | Open **Genie** in the sidebar and choose Hospital Discharge Assistant |
 
 | Part | Content |
 |---|---|

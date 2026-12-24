@@ -1,12 +1,9 @@
 import json
-from pathlib import Path
 
 import pytest
-import yaml
-from conftest import SOURCE_PATH, run_notebook
+from conftest import run_notebook
 
-JOB_PATH = SOURCE_PATH.parent / "resources/job_discharge.yml"
-JOB_TASKS = yaml.safe_load(JOB_PATH.read_text())["resources"]["jobs"]["job_discharge"]["tasks"]
+NOTEBOOKS = ("bronze_discharge", "silver_discharge", "gold_discharge")
 
 ROW_2023 = {
     "hospital_service_area": "Capital/Adirond",
@@ -101,11 +98,8 @@ def run_task(spark, source, landing_path, name, **parameters):
 
 
 def run_pipeline(spark, source, landing_path, **parameters):
-    finished = set()
-    for task in JOB_TASKS:
-        assert {parent["task_key"] for parent in task.get("depends_on", [])} <= finished
-        run_task(spark, source, landing_path, Path(task["notebook_task"]["notebook_path"]).stem, **parameters)
-        finished.add(task["task_key"])
+    for name in NOTEBOOKS:
+        run_task(spark, source, landing_path, name, **parameters)
 
 
 def get_load_types(spark):

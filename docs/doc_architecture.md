@@ -2,58 +2,42 @@
 
 ## What the project does
 
-New York State publishes one file of hospital inpatient discharges per year, called SPARCS. This project copies four of those files (2021 to 2024, 8,561,184 discharges) into Databricks, cleans them into one consistent table, models them as a star schema and serves them through reports, a dashboard and a Genie agent.
+New York State publishes one file of hospital inpatient discharges per year, called SPARCS. This project copies four of those files (2021 to 2024, 8,561,184 discharges) into Databricks, cleans them into one consistent table, models them as a star schema and serves them through reports, a dashboard and a chatbot.
 
 ## End to end flow
 
 ```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    fontSize: 16px
+    primaryColor: "#edf4fd"
+    primaryTextColor: "#1b1f23"
+    primaryBorderColor: "#257de0"
+    lineColor: "#1b4f96"
+    clusterBkg: "#edf4fd"
+    clusterBorder: "#8fbcf0"
+    titleColor: "#1b4f96"
+    edgeLabelBackground: "#ffffff"
+---
 flowchart LR
-  subgraph source["health.data.ny.gov (SODA2 API)"]
-    s1["tg3i-cinn<br/>2021"]
-    s2["5dtw-tffi<br/>2022"]
-    s3["46xm-urtu<br/>2023"]
-    s4["sf4k-39ay<br/>2024"]
-  end
+  source["<b>health.data.ny.gov</b><br/>2021: tg3i-cinn<br/>2022: 5dtw-tffi<br/>2023: 46xm-urtu<br/>2024: sf4k-39ay"]
+  bronze["<b>Bronze</b><br/>landing<br/>raw_discharge<br/>log_load"]
+  silver["<b>Silver</b><br/>clean_discharge<br/>log_quality"]
+  gold["<b>Gold</b><br/>11 dimensions<br/>fact_discharge<br/>view_discharge<br/>metric_discharge<br/>17 reports<br/>log_quality"]
+  dashboard["Hospital Discharge<br/>Dashboard"]
+  genie["Hospital Discharge<br/>Assistant"]
 
-  subgraph bronze["bronze"]
-    landing[("landing volume<br/>json.gz + manifest")]
-    raw[("raw_discharge<br/>as published")]
-    load[("log_load")]
-  end
+  source --> bronze --> silver --> gold --> dashboard
+  gold --> genie
+  dashboard <-- "Ask Genie" --> genie
 
-  subgraph silver["silver"]
-    clean[("clean_discharge<br/>typed and consistent")]
-    silver_quality[("log_quality")]
-  end
-
-  subgraph gold["gold"]
-    dim[("11 dim tables")]
-    fact[("fact_discharge")]
-    wide["view_discharge"]
-    metric["metric_discharge<br/>27 measures"]
-    report[("15 reports")]
-    ai[("report_ai_driver<br/>report_ai_summary")]
-    gold_quality[("log_quality")]
-  end
-
-  subgraph serve["serve"]
-    dashboard["dashboard_discharge"]
-    genie["genie_discharge<br/>chatbot"]
-  end
-
-  s1 & s2 & s3 & s4 --> landing --> raw --> clean
-  clean --> dim & fact
-  dim & fact --> wide --> metric --> report
-  wide --> report
-  report --> ai
-  wide --> ai
-  report & ai --> dashboard
-  metric & report & ai --> genie
-  dashboard <-- Ask Genie --> genie
-  raw --> load
-  clean --> silver_quality
-  metric --> gold_quality
+  classDef open fill:#257de0,stroke:#257de0,color:#ffffff
+  class source,dashboard,genie open
 ```
+
+The [complete data model](doc_data_model.md#complete-data-model) shows every object.
 
 ## Layers
 
@@ -69,7 +53,7 @@ Every layer has one notebook and one schema. A notebook only writes to its own s
 ## Catalog layout
 
 ```
-sparcs_dev | sparcs_prod
+sparcs_dev
 ├── bronze
 │   ├── landing                     volume
 │   ├── raw_discharge               table
@@ -86,25 +70,24 @@ sparcs_dev | sparcs_prod
     └── report_*                    15 tables and 2 views
 ```
 
-There is one catalog per environment. Development and production hold the same schemas and object names, so a notebook never changes between them. Only the `catalog` variable does.
+The name of the catalog is the box `catalog` at the top of `run_discharge`. Every notebook, the dashboard and the chatbot use it, so another name gives a second, separate copy of everything.
 
 ## Folder layout
 
 ```
 P_Medallion
-├── databricks.yml                  bundle, variables and the dev and prod targets
-├── resources
-│   ├── job_discharge.yml           runs the three notebooks in order
-│   ├── dashboard_discharge.yml     the dashboard resource
-│   └── genie_discharge.yml         the Genie agent
 ├── src
+│   ├── run_discharge.ipynb         runs everything in order
 │   ├── bronze_discharge.ipynb      API to raw table
 │   ├── silver_discharge.ipynb      raw table to clean table, with checks
 │   ├── gold_discharge.ipynb        star schema, measures, checks and reports
-│   └── dashboard_discharge.lvdash.json
-├── tests                           pipeline and dashboard tests that run on a laptop
+│   ├── dashboard_discharge.json    definition of the dashboard
+│   └── genie_discharge.json        definition of the chatbot
+├── tests                           automatic tests
 └── docs                            this documentation
 ```
+
+Databricks only needs the folder `src`. `P_Medallion.zip` holds its six files.
 
 ## Notebooks
 
@@ -112,39 +95,50 @@ Each cell builds one object and has the name of that object as its title. To cha
 
 | Notebook | Cells, in order | What it does |
 |---|---|---|
+| `run_discharge` | `parameter`, `definition`, `bronze_discharge`, `silver_discharge`, `gold_discharge`, `genie_discharge`, `dashboard_discharge` | Runs the three layers, then creates the chatbot and the dashboard |
 | `bronze_discharge` | `parameter`, `setup`, `land_function`, `land_discharge`, `raw_function`, `raw_discharge` | Creates the catalog, the volume and the bronze tables, downloads what is new and merges it |
 | `silver_discharge` | `parameter`, `clean_discharge`, `check_silver` | Cleans the new rows and checks the result |
 | `gold_discharge` | `parameter`, `setup`, 11 `dim_*`, `fact_discharge`, `view_discharge`, `metric_discharge`, `check_gold`, 15 `report_*`, `report_ai`, `is_ai_enabled`, `report_ai_driver`, `report_ai_summary` | Builds the star schema and the measures, checks them, and then builds the reports |
 
-The dashboard and Genie are not notebooks. Databricks needs its own file for each of them.
+The dashboard and the chatbot are not notebooks. Databricks needs a definition for each of them, and `run_discharge` creates them from the two `.json` files.
 
-You can also open a notebook in the workspace and choose Run all. Without the job it uses `sparcs_dev`, which you can change in the box `catalog` at the top. Run bronze first, then silver, then gold.
-
-## Job
-
-`job_discharge` runs on the first day of every month at 06:00 in Asia/Kolkata. It has three tasks, one per notebook, and uses serverless compute.
+## The run
 
 ```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    fontSize: 16px
+    primaryColor: "#edf4fd"
+    primaryTextColor: "#1b1f23"
+    primaryBorderColor: "#257de0"
+    lineColor: "#1b4f96"
+    clusterBkg: "#edf4fd"
+    clusterBorder: "#8fbcf0"
+    titleColor: "#1b4f96"
+    edgeLabelBackground: "#ffffff"
+---
 flowchart LR
-  bronze_discharge --> silver_discharge --> gold_discharge
+  bronze_discharge --> silver_discharge --> gold_discharge --> genie_discharge --> dashboard_discharge
 ```
 
 | Rule | Why |
 |---|---|
-| `max_concurrent_runs` is 1 | Two runs can never write the same table at the same time |
-| `bronze_discharge` retries twice, one minute apart | The public API is outside our control. A file that was already downloaded is skipped |
+| One notebook runs everything | There is one button to click, and one notebook to schedule |
 | The four files are downloaded in parallel | They do not depend on each other |
-| `check_silver` is the last cell of silver | A failed check stops the job, so bad data never reaches gold |
+| `check_silver` is the last cell of silver | A failed check stops the run, so bad data never reaches gold |
 | `check_gold` runs before the reports | A broken key or a total that does not match silver stops the notebook, and the reports keep the last good version |
 | `report_action` runs after the reports it reads | It turns them into decisions |
-| The AI cells come last | A problem with a model can never stop or change a number. The dashboard then keeps the last AI text |
-| `is_ai_enabled` ends the notebook before the AI cells | AI functions are not available in every region. Everything else still works |
-| Every cell can run again | Tables are merged or replaced, so repairing a run is always safe |
-| The schedule is paused in the dev target | Databricks development mode does this automatically |
+| The AI cells come last in gold | A problem with a model can never stop or change a number. The dashboard then keeps the last AI text |
+| Gold runs again without AI when it fails with AI | AI functions are not available in every workspace. Everything else still works |
+| The dashboard and the chatbot are only created when they are missing | Changes you make to them in Databricks are never overwritten |
+| The dashboard comes after the chatbot | "Ask Genie" needs the id of the chatbot. When the chatbot cannot be created, the dashboard is still built |
+| Every cell can run again | Tables are merged or replaced, so running everything again is always safe |
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `catalog` | From `databricks.yml` | Where everything is built |
+| `catalog` | `sparcs_dev` | Where everything is built |
 | `is_landing_enabled` | `true` | Set to `false` to load only the files that are already in the volume |
 | `is_ai_enabled` | `true` | Set to `false` to skip the two AI reports |
 
@@ -158,14 +152,17 @@ Every name in the project follows the same rules.
 | Singular nouns | `dim_facility`, not `dim_facilities` |
 | Whole words, except abbreviations the publisher uses (`apr`, `ccsr`, `drg`, `mdc`) | `average_length_of_stay`, not `avg_los` |
 | Published column names are kept as they are | `ccsr_diagnosis_code` |
-| Notebooks and tasks are named `<layer>_<subject>` | `gold_discharge` in `src/gold_discharge.ipynb`, run by task `gold_discharge` |
+| Files are named `<layer or kind>_<subject>` | `gold_discharge.ipynb`, `dashboard_discharge.json` |
 | Objects and cells are named `<kind>_<subject>` | `gold.report_payer` is built by the cell `report_payer` |
+
+Names that a reader sees are written in plain words: the dashboard is Hospital Discharge Dashboard, the chatbot is Hospital Discharge Assistant, and every page is called `<subject> Overview`.
 
 Kinds:
 
 | Prefix | Meaning |
 |---|---|
-| `bronze_`, `silver_`, `gold_` | Notebook and task of a layer |
+| `bronze_`, `silver_`, `gold_` | Notebook of a layer |
+| `run_` | Notebook that runs the others |
 | `land_` | Copies the source into the volume |
 | `raw_` | Bronze table |
 | `clean_` | Silver table |
@@ -176,7 +173,7 @@ Kinds:
 | `report_` | Report |
 | `check_` | Quality checks |
 | `log_` | Table with one row per load or per check |
-| `job_`, `dashboard_`, `genie_` | Databricks resources |
+| `dashboard_`, `genie_` | Definition of the dashboard and the chatbot |
 | `doc_`, `test_` | Documentation and tests |
 
 Columns:
@@ -200,7 +197,8 @@ Columns:
 
 | Decision | Reason |
 |---|---|
-| One notebook per layer | Three files are easy to find, read and run by hand. The price is that dimensions and reports are built one after the other instead of at the same time, which matters little for a monthly job |
+| One notebook per layer | Three files are easy to find, read and run by hand. The price is that dimensions and reports are built one after the other instead of at the same time, which matters little for a monthly run |
+| Import and run, with nothing to install | The whole project is six files that one notebook turns into tables, a dashboard and a chatbot. It needs no command line and no local work |
 | Logs live in the layer that writes them | Three layers, three schemas. Nobody has to learn a fourth one |
 | One bronze table for all four datasets | The files share 31 of 33 columns, and the two that were renamed in 2024 are kept side by side |
 | Full dimensions, incremental fact | The largest dimension has 113,169 rows and rebuilds in seconds. The fact has 8.5 million and is merged |

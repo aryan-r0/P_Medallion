@@ -24,7 +24,7 @@ This is `report_action`, the first table on the dashboard. It updates itself aft
 | CMO | Septicemia causes 33% of deaths in hospital | Put early detection of this diagnosis first | 18,138 deaths |
 | CMO | Hospitals with far more deaths than expected in every year | Review their cases. Some may treat mainly dying patients | 11 hospitals |
 | CMO | Alcohol and drug use: 19% of patients leave against advice | Offer treatment for the cause during the stay | 10,470 stays |
-| CTO | 41 of 41 critical data checks passed | Read the warnings on the Data trust page | 2 warnings |
+| CTO | 41 of 41 critical data checks passed | Read the warnings on the Data Quality Overview page | 2 warnings |
 
 The sizes overlap, so do not add them up. The cost gap shows where to look first. It is not a promised saving, because some hospitals cost more for good reasons, such as teaching, research and rare treatments.
 
@@ -253,7 +253,7 @@ All 41 critical checks passed. Discharges, patient days, charges, costs, deaths 
 
 **What to do.** Ask both hospitals to check their cost reports. With BronxCare the cost gap would be $0.6 billion higher.
 
-Report: `report_quality`, `report_load`. Dashboard page: Data trust.
+Report: `report_quality`, `report_load`. Dashboard page: Data Quality Overview.
 
 ## Read these with care
 

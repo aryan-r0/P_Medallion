@@ -24,6 +24,20 @@ A SPARCS row has no published identifier, so `:id` is the only reliable key. All
 The cell `land_discharge` of the bronze notebook runs once per dataset and compares the source with the last manifest.
 
 ```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    fontSize: 16px
+    primaryColor: "#edf4fd"
+    primaryTextColor: "#1b1f23"
+    primaryBorderColor: "#257de0"
+    lineColor: "#1b4f96"
+    clusterBkg: "#edf4fd"
+    clusterBorder: "#8fbcf0"
+    titleColor: "#1b4f96"
+    edgeLabelBackground: "#ffffff"
+---
 flowchart TD
   start["Ask the source for its row count<br/>and latest :updated_at"] --> first{"Is there an<br/>earlier load?"}
   first -- no --> full["Full load"]
@@ -32,6 +46,9 @@ flowchart TD
   same -- no --> deleted{"Are rows from the last load<br/>missing at the source?"}
   deleted -- yes --> full
   deleted -- no --> incremental["Incremental load<br/>only rows with :updated_at after the watermark"]
+
+  classDef open fill:#257de0,stroke:#257de0,color:#ffffff
+  class full,skip,incremental open
 ```
 
 | Load type | When | What is downloaded |
@@ -77,18 +94,18 @@ After each merge, bronze counts its active rows for that dataset and compares th
 
 | Situation | Result |
 |---|---|
-| The job runs again and nothing changed | Every dataset is skipped and no table row changes |
+| The project runs again and nothing changed | Every dataset is skipped and no table row changes |
 | 500 rows are corrected in the 2022 file | 500 rows are downloaded, merged and carried to the fact |
 | The 2023 file is withdrawn and published again | A full load of that one dataset. Old rows leave gold and stay in bronze with `is_deleted = true` |
 | A file gains a new column | Bronze adds the column by itself. Silver ignores it until someone decides how to clean it |
-| A file for 2025 is published | Add its id to `DATASET_IDS` in the bronze notebook and deploy |
-| A run fails half way | Run the job again. Finished cells repeat without effect and pending loads continue |
+| A file for 2025 is published | Add its id to `DATASET_IDS` in the bronze notebook and run `run_discharge` |
+| A run fails half way | Run `run_discharge` again. Finished cells repeat without effect and pending loads continue |
 
 The first four situations are covered by `tests/test_pipeline.py`. The last one was seen during the full load in `doc_quality.md`: the run was stopped after the first dataset had reached bronze, and the next run loaded only the other three.
 
 ## Run everything again from bronze
 
-Changing a cleaning rule in silver only affects rows that arrive later, because silver only reads new bronze rows. To apply a new rule to all rows, empty the two incremental tables and run the job. Nothing is downloaded again.
+Changing a cleaning rule in silver only affects rows that arrive later, because silver only reads new bronze rows. To apply a new rule to all rows, empty the two incremental tables and run `run_discharge`. Nothing is downloaded again.
 
 ```sql
 TRUNCATE TABLE sparcs_dev.silver.clean_discharge;

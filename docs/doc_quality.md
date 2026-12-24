@@ -2,12 +2,12 @@
 
 ## How it works
 
-The cells `check_silver` and `check_gold` write one row per check to `silver.log_quality` and `gold.log_quality` and then stop the job if a critical check failed. Nothing after a failed check is updated, so the report tables keep the last good data, and `report_quality` shows which check failed.
+The cells `check_silver` and `check_gold` write one row per check to `silver.log_quality` and `gold.log_quality` and then stop the run if a critical check failed. Nothing after a failed check is updated, so the report tables keep the last good data, and `report_quality` shows which check failed.
 
 | Level | When it fails |
 |---|---|
-| `critical` | The job stops |
-| `warning` | The job continues and the check shows as Review on the dashboard |
+| `critical` | The run stops |
+| `warning` | The run continues and the check shows as Review on the dashboard |
 
 The landing and bronze steps have their own controls, described in [incremental load](doc_incremental_load.md#how-a-load-is-made-safe).
 
@@ -72,7 +72,7 @@ The source API can add up its own rows. These totals were asked from the API on 
 | Dashboard | Every query of every widget and filter on all rows | All return rows |
 | Custom charts | All 25 drawn with the same Vega-Lite library: light, dark, one region, a hospital with 11 stays, and no data at all | All are drawn without an error |
 | Genie | All 33 example and benchmark queries on all rows | All run without an error |
-| Incremental load and dashboard | `tests` | 10 of 10 tests passed |
-| Bundle | `databricks bundle validate` and `deploy` against the test server of the Databricks CLI | Job, dashboard and Genie created for dev and prod |
+| Incremental load and dashboard | `tests` | 13 of 13 tests passed |
+| `run_discharge` | All cells against a stand-in for the Databricks workspace, in `tests/test_run.py` | Notebooks run in order. Dashboard and chatbot are created once and linked |
 
-The project has not been deployed to a real Databricks workspace yet. The first deployment is the first time that these run for real: the serverless environment, the SQL warehouse, the drawing of the dashboard, the AI texts, the AI ranking, and the answers of Genie to free questions.
+The project has not run in a real Databricks workspace yet. The first run is the first time that these run for real: the serverless environment, the SQL warehouse, the drawing of the dashboard, the AI texts, the AI ranking, and the answers of Genie to free questions.
