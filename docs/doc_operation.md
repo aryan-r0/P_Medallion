@@ -84,35 +84,73 @@ Nobody needs access to bronze or silver to read a report.
 
 ## Free Edition
 
-Databricks Free Edition works with two differences:
+Databricks Free Edition has [limits](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations) that change the first run:
 
 | Limit | Effect |
 |---|---|
-| Serverless compute only reaches a list of trusted sites | The bronze notebook probably cannot call `health.data.ny.gov`. Use the steps below |
-| A daily compute quota | If the first load uses it up, run the job again the next day. It continues where it stopped |
+| Notebooks only reach a list of trusted sites | The bronze notebook probably cannot call `health.data.ny.gov`. Your own computer downloads the data instead |
+| A daily compute quota | If the first run uses it up, run the job again the next day. Bronze continues where it stopped |
+| Some AI models and previews are missing | The AI texts or the custom charts can stay empty. See [AI and custom charts](#ai-and-custom-charts) |
 
-When Databricks cannot reach the source, download on your own computer and copy the files to the volume. This runs the same cell that the bronze notebook uses. Run it in the project folder.
+**1. Install the tools.** You need the Databricks CLI 1.33.0 or later and Python 3. Open a new terminal afterwards and check with `databricks -v`.
+
+| Windows (PowerShell) | Mac (Terminal) |
+|---|---|
+| `winget install Databricks.DatabricksCLI` | `brew install databricks/tap/databricks` |
+| `winget install Python.Python.3.13` | `brew install python` |
+
+**2. Open the project folder.** Unzip the project and go to the folder that holds `databricks.yml`.
 
 ```bash
-pip install requests
-python - <<'PYTHON'
-import json
+cd path/to/P_Medallion
+```
 
-cells = json.load(open("src/bronze_discharge.ipynb"))["cells"]
-exec(next(code for cell in cells if "def land_discharge" in (code := "".join(cell["source"]))))
-LANDING_PATH = "landing"
-for dataset_id in DATASET_IDS:
-    land_discharge(dataset_id)
-PYTHON
+**3. Sign in.** Copy the address of your workspace from the browser, up to `.com`.
 
+```bash
+databricks auth login --host https://<your-workspace>.cloud.databricks.com
+```
+
+**4. Create the job, the catalog and the landing volume.**
+
+```bash
+databricks bundle deploy --select jobs.job_discharge
 databricks bundle run job_discharge --only bronze_discharge --params is_landing_enabled=false
+```
+
+**5. Download the data on your computer.** `src/land_discharge.py` runs the same cell that the bronze notebook uses.
+
+| Windows (PowerShell) | Mac (Terminal) |
+|---|---|
+| `python -m venv .venv` | `python3 -m venv .venv` |
+| `.venv\Scripts\python -m pip install requests` | `.venv/bin/python -m pip install requests` |
+| `.venv\Scripts\python src/land_discharge.py` | `.venv/bin/python src/land_discharge.py` |
+
+It prints one line for each year when that year is complete, and nothing before that. The four years take about 0.9 GB. If the connection breaks, run the last line again. Complete years are not downloaded twice.
+
+**6. Copy the files to Databricks and run the job.**
+
+```bash
 databricks fs cp -r landing dbfs:/Volumes/sparcs_dev/bronze/landing --overwrite
 databricks bundle run job_discharge --params is_landing_enabled=false
 ```
 
-The first run creates the volume, and the second one loads the files. On Windows, save the lines between the two `PYTHON` marks as a file and run that file. To stop the job from calling the API at all, set `is_landing_enabled` to `"false"` in `resources/job_discharge.yml`.
+**7. Create the dashboard and the chatbot.**
 
-The four files take about 0.9 GB. Keep the `landing` folder. It holds the watermarks, so the next download only fetches what changed.
+```bash
+databricks bundle deploy
+databricks bundle summary
+```
+
+The last command prints the links to the job, the dashboard and the Genie space.
+
+**8. Check the result.** Run this in the SQL editor. It returns 8,561,184.
+
+```sql
+SELECT count(*) FROM sparcs_dev.gold.fact_discharge;
+```
+
+For new data, repeat steps 5 and 6. Keep the `landing` folder. It holds the watermarks, so the next download only fetches what changed. To stop the job from calling the API at all, set `is_landing_enabled` to `"false"` in `resources/job_discharge.yml`.
 
 ## Common changes
 

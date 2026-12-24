@@ -35,7 +35,7 @@ databricks bundle deploy
 databricks bundle summary
 ```
 
-The last command prints the links to the job, the dashboard and Genie. Two parts need a workspace setting: the custom charts and the AI texts. Read [before you start](docs/doc_operation.md#ai-and-custom-charts). On Databricks Free Edition, read [operation](docs/doc_operation.md#free-edition) first.
+The last command prints the links to the job, the dashboard and Genie. Two parts need a workspace setting: the custom charts and the AI texts. Read [before you start](docs/doc_operation.md#ai-and-custom-charts). On Databricks Free Edition, follow the [eight steps](docs/doc_operation.md#free-edition) instead.
 
 ## Documentation
 
@@ -61,6 +61,7 @@ src
 ├── bronze_discharge.ipynb             API to raw table
 ├── silver_discharge.ipynb             clean table and its checks
 ├── gold_discharge.ipynb               star schema, measures, checks and reports
+├── land_discharge.py                  download on your own computer, for Free Edition
 └── dashboard_discharge.lvdash.json    dashboard
 tests                                  tests that run on a laptop
 docs                                   documentation

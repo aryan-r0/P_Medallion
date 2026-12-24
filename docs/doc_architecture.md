@@ -101,6 +101,7 @@ P_Medallion
 │   ├── bronze_discharge.ipynb      API to raw table
 │   ├── silver_discharge.ipynb      raw table to clean table, with checks
 │   ├── gold_discharge.ipynb        star schema, measures, checks and reports
+│   ├── land_discharge.py           download on your own computer, for Free Edition
 │   └── dashboard_discharge.lvdash.json
 ├── tests                           pipeline and dashboard tests that run on a laptop
 └── docs                            this documentation
