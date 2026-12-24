@@ -109,87 +109,87 @@ Charts marked with ★ are custom charts, written in Vega-Lite inside the dashbo
 
 **Executive Overview**
 
-| Question | Visual |
-|---|---|
-| The numbers at the top | 5 counters |
-| AI summary | Three sentences written by AI |
-| What needs a decision? | Table |
-| What moved since last year? | Lollipop chart ★ |
-| How much of the growth is price? | Column chart with a line ★ |
-| What grew fastest? | Line chart |
-| Better or worse than last year? | Table |
+| Question | Visual | Reads |
+|---|---|---|
+| The numbers at the top | 5 counters | `report_facility`, `report_scorecard` |
+| AI summary | Three sentences written by AI | `report_ai_summary` |
+| What needs a decision? | Table | `report_action` |
+| What moved since last year? | Lollipop chart ★ | `report_scorecard` |
+| How much of the growth is price? | Column chart with a line ★ | `report_service_line` |
+| What grew fastest? | Line chart | `report_scorecard` |
+| Better or worse than last year? | Table | `report_scorecard` |
 
 **Financial Overview**
 
-| Question | Visual |
-|---|---|
-| The numbers at the top | 3 counters |
-| AI summary | Three sentences written by AI |
-| Why did costs change this year? | Waterfall chart ★ |
-| Which groups add the most costs? | Bar chart |
-| Where does the money go? | Sankey chart ★ |
-| Who pays for the care? | Pie chart |
-| How much do the most expensive stays cost? | Stacked bar chart ★ |
-| Where is the cost of one day heading? | Area chart with a trend line ★ |
-| Which regions became more expensive? | Range chart ★ |
-| Which payer is growing? | Stacked area chart |
+| Question | Visual | Reads |
+|---|---|---|
+| The numbers at the top | 3 counters | `report_cost_driver`, `report_high_cost` |
+| AI summary | Three sentences written by AI | `report_ai_summary` |
+| Why did costs change this year? | Waterfall chart ★ | `report_cost_driver` |
+| Which groups add the most costs? | Bar chart | `report_ai_driver` |
+| Where does the money go? | Sankey chart ★ | `report_care_path` |
+| Who pays for the care? | Pie chart | `report_care_path` |
+| How much do the most expensive stays cost? | Stacked bar chart ★ | `report_high_cost` |
+| Where is the cost of one day heading? | Area chart with a trend line ★ | `report_service_line` |
+| Which regions became more expensive? | Range chart ★ | `report_service_line` |
+| Which payer is growing? | Stacked area chart | `report_payer` |
 
 **Hospital Overview**
 
-| Question | Visual |
-|---|---|
-| The numbers at the top | 4 counters |
-| AI summary | Three sentences written by AI |
-| How few hospitals hold most of the gap? | Pareto chart ★ |
-| Where is care expensive? | County map ★ |
-| How far is each hospital from its region? | Dumbbell chart ★ |
-| Is it the stay or the price? | Bubble chart |
-| How different are hospitals in one region? | Box plot ★ |
-| Where do costs per discharge rise fastest? | Bar chart |
-| Find your hospital | Table |
+| Question | Visual | Reads |
+|---|---|---|
+| The numbers at the top | 4 counters | `report_facility` |
+| AI summary | Three sentences written by AI | `report_ai_summary` |
+| How few hospitals hold most of the gap? | Pareto chart ★ | `report_facility` |
+| Where is care expensive? | County map ★ | `report_service_line` |
+| How far is each hospital from its region? | Dumbbell chart ★ | `report_facility` |
+| Is it the stay or the price? | Bubble chart | `report_facility` |
+| How different are hospitals in one region? | Box plot ★ | `report_facility` |
+| Where do costs per discharge rise fastest? | Bar chart | `report_region` |
+| Find your hospital | Table | `report_facility` |
 
 **Service Overview**
 
-| Question | Visual |
-|---|---|
-| The numbers at the top | 3 counters |
-| AI summary | Three sentences written by AI |
-| Which services grow and cost too much? | Bubble chart with labels ★ |
-| Which services use the most money? | Radial chart ★ |
-| Which services are expensive in which region? | Heatmap ★ |
-| Which services climb the cost ranking? | Bump chart ★ |
-| Do patients stay longer than before? | Radar chart ★ |
-| Which services block the most beds? | Bar chart |
-| Which diagnoses cause the most deaths? | Table |
+| Question | Visual | Reads |
+|---|---|---|
+| The numbers at the top | 3 counters | `report_service_line` |
+| AI summary | Three sentences written by AI | `report_ai_summary` |
+| Which services grow and cost too much? | Bubble chart with labels ★ | `report_service_line` |
+| Which services use the most money? | Radial chart ★ | `report_service_line` |
+| Which services are expensive in which region? | Heatmap ★ | `report_service_line` |
+| Which services climb the cost ranking? | Bump chart ★ | `report_service_line` |
+| Do patients stay longer than before? | Radar chart ★ | `report_service_line` |
+| Which services block the most beds? | Bar chart | `report_service_line` |
+| Which diagnoses cause the most deaths? | Table | `report_diagnosis` |
 
 **Patient Overview**
 
-| Question | Visual |
-|---|---|
-| The numbers at the top | 3 counters |
-| AI summary | Three sentences written by AI |
-| Who are our patients? | Population pyramid ★ |
-| Who is most at risk? | Heatmap ★ |
-| How many emergencies are very ill? | Funnel chart ★ |
-| Where do 100 patients go after the hospital? | Waffle chart ★ |
-| Who stays longer for the same illness? | Lollipop chart ★ |
-| Which newborns are too light? | Bar chart |
-| Who leaves before the care is finished? | Bar chart |
-| Who arrives through the emergency department? | Bar chart |
+| Question | Visual | Reads |
+|---|---|---|
+| The numbers at the top | 3 counters | `report_patient_mix` |
+| AI summary | Three sentences written by AI | `report_ai_summary` |
+| Who are our patients? | Population pyramid ★ | `report_patient_mix` |
+| Who is most at risk? | Heatmap ★ | `report_patient_mix` |
+| How many emergencies are very ill? | Funnel chart ★ | `report_patient_mix` |
+| Where do 100 patients go after the hospital? | Waffle chart ★ | `report_care_path` |
+| Who stays longer for the same illness? | Lollipop chart ★ | `report_patient_group` |
+| Which newborns are too light? | Bar chart | `report_patient_group` |
+| Who leaves before the care is finished? | Bar chart | `report_patient_group` |
+| Who arrives through the emergency department? | Bar chart | `report_patient_group` |
 
 **Data Quality Overview**
 
-| Question | Visual |
-|---|---|
-| The numbers at the top | 3 counters |
-| AI summary | Three sentences written by AI |
-| How healthy is the data? | Gauge ★ |
-| Which tables need attention? | Status grid ★ |
-| Did every row arrive? | Bullet chart ★ |
-| How old is the source? | Timeline ★ |
-| Is the data up to date? | Table |
-| Which checks need attention? | Table |
-| What do the words mean? | Table |
+| Question | Visual | Reads |
+|---|---|---|
+| The numbers at the top | 3 counters | `report_quality` |
+| AI summary | Three sentences written by AI | `report_ai_summary` |
+| How healthy is the data? | Gauge ★ | `report_quality` |
+| Which tables need attention? | Status grid ★ | `report_quality` |
+| Did every row arrive? | Bullet chart ★ | `report_load` |
+| How old is the source? | Timeline ★ | `report_load` |
+| Is the data up to date? | Table | `report_load` |
+| Which checks need attention? | Table | `report_quality` |
+| What do the words mean? | Table | `report_guide` |
 
 A chart type is only used when it answers its question better than a bar chart. That is why there is no 3D chart, no word cloud and no chart with two different scales.
 

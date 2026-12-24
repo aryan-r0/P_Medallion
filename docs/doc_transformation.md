@@ -94,7 +94,8 @@ There is no other filter. Silver has exactly as many rows as bronze.
 
 | Object | Rule |
 |---|---|
-| Every dimension | Reads only rows with `is_deleted = false` |
+| Every dimension except `dim_date` | Reads only rows with `is_deleted = false` |
+| `dim_date` | Every day from 1 January of the first admission to 31 December of the last discharge |
 | `dim_facility` | A hospital keeps one name, the latest. The grain includes the certificate and the county, because facility 001630 is reported under both Nassau and Queens and some hospitals change certificate |
 | `dim_diagnosis`, `dim_procedure`, `dim_drg` | One label per code, the latest. This joins, for example, `CORONAVIRUS DISEASE 2019 (COVID-19)` and `COVID-19` |
 | `dim_disposition` | Adds `disposition_group` and `is_expired` |

@@ -83,7 +83,7 @@ All 35 published columns are kept. Nothing is dropped in bronze or silver. In go
 
 ### What the synthetic columns can and cannot be used for
 
-You asked for `admission_date`, `discharge_date`, `discharge_id`, `patient_id` and optionally `age`, as long as they fit the row and the dataset. They are built so that they always agree with the rest of the row:
+The project was asked to add `admission_date`, `discharge_date`, `discharge_id`, `patient_id` and optionally `age`, as long as they fit the row and the dataset. They are built so that they always agree with the rest of the row:
 
 - `discharge_date` is always inside the published year.
 - `discharge_date - admission_date + 1` always equals `length_of_stay`. This is the publisher's own definition of length of stay.

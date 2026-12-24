@@ -64,6 +64,8 @@ Everything runs in the browser, on Databricks Free Edition or any other Databric
 | [Data model](docs/doc_data_model.md) | ER diagram, complete data model, grain and modelling rules |
 | [Data dictionary](docs/doc_data_dictionary.md) | Every column of every table and report |
 | [Measures](docs/doc_measure.md) | Every measure and index, its formula and how to read it |
+| [Query guide](docs/doc_query.md) | For data analysts: which table to read, rules for a right answer, queries with their results |
+| [Script walkthrough](docs/doc_script.md) | For developers: every cell and function, what must change together, worked examples |
 | [Data quality](docs/doc_quality.md) | The 44 checks and their results |
 | [Operation](docs/doc_operation.md) | Import, run, schedule, change, fix and test |
 

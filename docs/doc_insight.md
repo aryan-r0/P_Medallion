@@ -41,7 +41,7 @@ The sizes overlap, so do not add them up. The cost gap shows where to look first
 | Stays of 30 days or more | 1.94% | 2.06% | 1.97% | 1.99% | Stable |
 | Left against advice | 2.71% | 2.81% | 2.75% | 2.63% | Better |
 
-Report: `report_scorecard`. Dashboard page: Summary.
+Report: `report_scorecard`. Dashboard page: Executive Overview.
 
 ## For the CFO
 
@@ -59,7 +59,7 @@ Cost per day explains 64 percent of the growth over three years. In 2024 it slow
 
 **What to do.** Keep the price of a day under control through staffing, supplies and drugs, and plan capacity for more patients. A plan that only works on one of them misses the other half.
 
-Report: `report_cost_driver`. Dashboard page: Money.
+Report: `report_cost_driver`. Dashboard page: Financial Overview.
 
 ### 2. One stay in a hundred uses 15 percent of the money
 
@@ -72,7 +72,7 @@ Report: `report_cost_driver`. Dashboard page: Money.
 
 **What to do.** About 22,000 stays make up the top 1 percent. That is few enough to follow one by one, from the first week of the stay.
 
-Report: `report_high_cost`. Dashboard page: Money.
+Report: `report_high_cost`. Dashboard page: Financial Overview.
 
 ### 3. Medicare carries the growth
 
@@ -84,7 +84,7 @@ The AI ranking says the same. Of all groups, Medicare patients added the most co
 
 Follow the money one step further, and the widest path is Medicare patients who need medical care without surgery. They cost $16.2 billion, more than a quarter of all costs.
 
-Report: `report_payer`, `report_ai_driver`, `report_care_path`. Dashboard page: Money.
+Report: `report_payer`, `report_ai_driver`, `report_care_path`. Dashboard page: Financial Overview.
 
 ## For the CEO
 
@@ -110,7 +110,7 @@ The difference lasts. Of the 70 larger hospitals that were more than 5 percent a
 
 **What to do.** Ask each of the nine for a plan for one service, the one in the last column.
 
-Report: `report_facility`. Dashboard page: Hospitals.
+Report: `report_facility`. Dashboard page: Hospital Overview.
 
 ### 5. New York City is expensive, and Western New York is catching up
 
@@ -131,7 +131,7 @@ In Western New York the costs per discharge rose 20.1 percent in one year. Two h
 
 **What to do.** Ask these three hospitals first if they changed the way they report costs. A jump this large can come from accounting.
 
-Report: `report_region`, `report_facility`. Dashboard page: Hospitals.
+Report: `report_region`, `report_facility`. Dashboard page: Hospital Overview.
 
 ## For the COO
 
@@ -152,7 +152,7 @@ The number was 1,903 in 2021, and it grew every year. 26 hospitals are above the
 
 Look at where patients go next, too. Patients who leave for a nursing home or rehab are 12 percent of all stays, but 21 percent of all costs. Their next bed has to be ready in time.
 
-Report: `report_service_line`, `report_care_path`. Dashboard page: Services, Money, Patients.
+Report: `report_service_line`, `report_care_path`. Dashboard page: Service Overview, Financial Overview, Patient Overview.
 
 ### 7. Severe infections grow fastest and cost most above average
 
@@ -166,7 +166,7 @@ Report: `report_service_line`, `report_care_path`. Dashboard page: Services, Mon
 
 **What to do.** Bring the five best and the five most expensive hospitals for severe infections together and compare the first 24 hours of care.
 
-Report: `report_service_line`. Dashboard page: Services.
+Report: `report_service_line`. Dashboard page: Service Overview.
 
 ## For the CMO
 
@@ -183,7 +183,7 @@ It is 7.4 percent of stays, 11.5 percent of costs and 33.3 percent of deaths in 
 
 **What to do.** Early detection can save lives and money at the same time. The next diagnosis causes 5 percent of deaths.
 
-Report: `report_diagnosis`. Dashboard page: Services.
+Report: `report_diagnosis`. Dashboard page: Service Overview.
 
 ### 9. Eleven hospitals have far more deaths than expected in every year
 
@@ -205,7 +205,7 @@ This is a reason to read the cases, not a verdict. Calvary cares for dying patie
 
 **What to do.** Take 30 deaths from each hospital except Calvary and let doctors from another hospital read them.
 
-Report: `report_facility`. Dashboard page: Hospitals.
+Report: `report_facility`. Dashboard page: Hospital Overview.
 
 ### 10. Patients with addiction leave before the care is finished
 
@@ -223,7 +223,7 @@ Report: `report_facility`. Dashboard page: Hospitals.
 
 **What to do.** Treat withdrawal from the first hour and offer a place in a treatment program before the patient leaves.
 
-Report: `report_service_line`, `report_patient_group`. Dashboard page: Services and Patients.
+Report: `report_service_line`, `report_patient_group`. Dashboard page: Service Overview, Patient Overview.
 
 ### 11. Not every group gets the same result
 
@@ -238,7 +238,7 @@ A Black newborn is twice as likely to weigh under 2,500 grams as a White newborn
 
 **What to do.** Look at care before birth first, because low birth weight starts there. The data shows the difference but not the cause.
 
-Report: `report_patient_group`. Dashboard page: Patients.
+Report: `report_patient_group`. Dashboard page: Patient Overview.
 
 ## For the CTO
 
