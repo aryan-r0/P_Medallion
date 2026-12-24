@@ -1,0 +1,193 @@
+# Architecture
+
+## What the project does
+
+New York State publishes one file of hospital inpatient discharges per year, called SPARCS. This project copies four of those files (2021 to 2024, 8,561,184 discharges) into Databricks, cleans them into one consistent table, models them as a star schema and serves them through reports, a dashboard and a Genie agent.
+
+## End to end flow
+
+```mermaid
+flowchart LR
+  subgraph source["health.data.ny.gov (SODA2 API)"]
+    s1["tg3i-cinn<br/>2021"]
+    s2["5dtw-tffi<br/>2022"]
+    s3["46xm-urtu<br/>2023"]
+    s4["sf4k-39ay<br/>2024"]
+  end
+
+  subgraph bronze["bronze"]
+    landing[("landing volume<br/>json.gz + manifest")]
+    raw[("raw_discharge<br/>as published")]
+  end
+
+  subgraph silver["silver"]
+    clean[("clean_discharge<br/>typed and consistent")]
+  end
+
+  subgraph gold["gold"]
+    dim[("10 dim tables")]
+    fact[("fact_discharge")]
+    wide["view_discharge"]
+    metric["metric_discharge<br/>20 measures"]
+    report["12 report views"]
+  end
+
+  subgraph serve["serve"]
+    dashboard["dashboard_discharge"]
+    genie["genie_discharge"]
+  end
+
+  subgraph audit["audit"]
+    load[("log_load")]
+    quality[("log_quality")]
+  end
+
+  s1 & s2 & s3 & s4 --> landing --> raw --> clean
+  clean --> dim & fact
+  dim & fact --> wide --> metric --> report
+  wide --> dashboard
+  report --> dashboard
+  metric --> genie
+  report --> genie
+  raw --> load
+  clean --> quality
+  fact --> quality
+```
+
+## Layers
+
+| Layer | Object | What it holds | What it never does |
+|---|---|---|---|
+| Landing | volume `bronze.landing` | The exact API response, compressed, one folder per load, with a `manifest.json` that describes it | Change a value |
+| Bronze | `bronze.raw_discharge` | Every published column as text, plus load metadata | Clean, cast or remove a row |
+| Silver | `silver.clean_discharge` | One typed, consistent row per discharge, plus the added columns | Aggregate |
+| Gold | `gold.dim_*`, `gold.fact_discharge`, `gold.view_discharge`, `gold.metric_discharge`, `gold.report_*` | The star schema, the measures and the reports | Hold a rule that belongs in silver |
+| Audit | `audit.log_load`, `audit.log_quality` | One row per load and one row per quality check | Hold business data |
+
+## Catalog layout
+
+```
+sparcs_dev | sparcs_prod
+├── bronze
+│   ├── landing                     volume
+│   └── raw_discharge               table
+├── silver
+│   └── clean_discharge             table
+├── gold
+│   ├── dim_admission_type          table
+│   ├── dim_date                    table
+│   ├── dim_diagnosis               table
+│   ├── dim_disposition             table
+│   ├── dim_drg                     table
+│   ├── dim_facility                table
+│   ├── dim_patient_profile         table
+│   ├── dim_payer                   table
+│   ├── dim_procedure               table
+│   ├── dim_severity                table
+│   ├── fact_discharge              table
+│   ├── view_discharge              view
+│   ├── metric_discharge            metric view
+│   └── report_*                    12 views
+└── audit
+    ├── log_load                    table
+    └── log_quality                 table
+```
+
+There is one catalog per environment. Development and production hold the same schemas and object names, so a script never changes between them. Only the `catalog` variable does.
+
+## Folder layout
+
+```
+P_Medallion
+├── databricks.yml                  bundle, variables and the dev and prod targets
+├── resources
+│   ├── job_discharge.yml           the pipeline
+│   ├── dashboard_discharge.yml     the dashboard resource
+│   └── genie_discharge.yml         the Genie agent
+├── src
+│   ├── setup                       catalog, schemas, volume, tables
+│   ├── landing                     API to volume
+│   ├── bronze                      volume to raw table
+│   ├── silver                      raw table to clean table
+│   ├── gold                        dimensions, fact, wide view, metric view
+│   ├── report                      one view per report
+│   ├── quality                     silver and gold checks
+│   └── dashboard                   dashboard definition
+├── tests                           pipeline test that runs on a laptop
+└── docs                            this documentation
+```
+
+One file builds one object, and the file, the object and the job task share the same name. To change `gold.dim_payer`, open `src/gold/dim_payer.sql`.
+
+## Job
+
+`job_discharge` runs on the first day of every month at 06:00 in Asia/Kolkata. It uses serverless compute for the two Python steps and a SQL warehouse for everything else.
+
+```mermaid
+flowchart LR
+  setup_catalog --> setup_table --> land["land_discharge<br/>4 datasets in parallel"] --> raw_discharge --> clean_discharge --> check_silver
+  check_silver --> dims["10 dim_* tasks<br/>in parallel"] --> fact_discharge --> view_discharge --> metric_discharge --> check_gold --> reports["12 report_* tasks<br/>in parallel"]
+```
+
+| Rule | Why |
+|---|---|
+| `max_concurrent_runs` is 1 | Two runs can never write the same table at the same time |
+| `land_discharge` retries twice, one minute apart | The public API is outside our control |
+| `check_silver` runs before any gold task | Bad data stops before it reaches a report |
+| `check_gold` runs before the reports | A broken key or a total that does not match silver stops the run |
+| The schedule is paused in the dev target | Databricks development mode does this automatically |
+
+## Naming convention
+
+Every name in the project follows the same rules.
+
+| Rule | Example |
+|---|---|
+| Lower case words joined by underscores | `length_of_stay` |
+| Singular nouns | `dim_facility`, not `dim_facilities` |
+| Whole words, except abbreviations the publisher uses (`apr`, `ccsr`, `drg`, `mdc`) | `average_length_of_stay`, not `avg_los` |
+| Published column names are kept as they are | `ccsr_diagnosis_code` |
+| Objects, files and tasks are named `<kind>_<subject>` | `report_payer` in `src/report/report_payer.sql`, run by task `report_payer` |
+
+Kinds:
+
+| Prefix | Meaning |
+|---|---|
+| `setup_` | Creates empty objects |
+| `land_` | Copies the source into the volume |
+| `raw_` | Bronze table |
+| `clean_` | Silver table |
+| `dim_` | Dimension |
+| `fact_` | Fact |
+| `view_` | Fact joined to all of its dimensions |
+| `metric_` | Metric view with the measures |
+| `report_` | Report view |
+| `check_` | Quality checks |
+| `log_` | Audit table |
+| `job_`, `dashboard_`, `genie_` | Databricks resources |
+| `doc_`, `test_` | Documentation and tests |
+
+Columns:
+
+| Pattern | Meaning |
+|---|---|
+| `*_key` | Surrogate key that joins a fact to a dimension |
+| `*_id` | Identifier from the source or a synthetic identifier |
+| `*_code`, `*_description` | A classification code and its label |
+| `*_date`, `*_date_key` | A date, and the same date as a `yyyyMMdd` number |
+| `*_at` | A timestamp |
+| `*_group` | A coarser grouping of another column |
+| `*_minimum`, `*_maximum` | The bounds of a range |
+| `is_*` | True or false |
+| `*_count`, `total_*`, `average_*`, `*_rate`, `*_ratio`, `*_index` | Measures |
+
+## Design decisions
+
+| Decision | Reason |
+|---|---|
+| One bronze table for all four datasets | The files share 31 of 33 columns, and the two that were renamed in 2024 are kept side by side |
+| Full dimensions, incremental fact | The largest dimension has 6,208 rows and rebuilds in seconds. The fact has 8.5 million and is merged |
+| Surrogate keys are hashes of the business key | The fact can compute its keys without looking up a dimension, and a rebuild gives the same key every time |
+| Measures live in one metric view | The reports and Genie use the same definition, so a mortality rate can never have two answers |
+| SQL for everything that is a transformation | SQL is the shortest form and most people can change it. Python is only used to call the API, read the volume and create the metric view from its definition file |
+| Lookup labels such as `Not Applicable` replace blanks in dimension columns | Every fact row joins to every dimension, and a filter never loses rows silently |

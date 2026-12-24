@@ -1,0 +1,32 @@
+bundle:
+  name: sparcs_discharge
+  engine: direct
+  databricks_cli_version: ">= 1.33.0"
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Catalog that holds the bronze, silver, gold and audit schemas
+  warehouse_id:
+    description: SQL warehouse that runs the SQL tasks, the dashboard and Genie
+    lookup:
+      warehouse: Serverless Starter Warehouse
+  dataset_ids:
+    description: SPARCS dataset ids to ingest, one per discharge year
+    default: '["tg3i-cinn", "5dtw-tffi", "46xm-urtu", "sf4k-39ay"]'
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      catalog: sparcs_dev
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: sparcs_prod

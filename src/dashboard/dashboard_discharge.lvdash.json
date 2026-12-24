@@ -1,0 +1,3531 @@
+{
+  "datasets": [
+    {
+      "name": "dataset_discharge",
+      "displayName": "Discharges",
+      "queryLines": [
+        "SELECT\n",
+        "  discharge_id,\n",
+        "  discharge_year,\n",
+        "  hospital_service_area,\n",
+        "  hospital_county,\n",
+        "  nullif(permanent_facility_id, 'Redacted for Confidentiality') AS permanent_facility_id,\n",
+        "  age_group,\n",
+        "  gender,\n",
+        "  race,\n",
+        "  ethnicity,\n",
+        "  type_of_admission,\n",
+        "  disposition_group,\n",
+        "  regexp_replace(apr_mdc_description, '^DISEASES AND DISORDERS OF (THE )?', '') AS major_diagnostic_category,\n",
+        "  apr_medical_surgical,\n",
+        "  apr_severity_of_illness,\n",
+        "  apr_risk_of_mortality,\n",
+        "  payer_group_1,\n",
+        "  payment_typology_1,\n",
+        "  length_of_stay,\n",
+        "  total_charges,\n",
+        "  total_costs,\n",
+        "  CAST(is_expired AS INT) AS is_expired,\n",
+        "  CAST(is_severe AS INT) AS is_severe,\n",
+        "  CAST(is_surgical AS INT) AS is_surgical,\n",
+        "  CAST(is_emergency_department AS INT) AS is_emergency_department,\n",
+        "  CAST(disposition_group = 'Left Against Medical Advice' AS INT) AS is_left_against_medical_advice,\n",
+        "  CAST(disposition_group IN ('Home', 'Home Health') AS INT) AS is_home_discharge,\n",
+        "  CAST(type_of_admission = 'Newborn' AS INT) AS is_newborn,\n",
+        "  birth_weight,\n",
+        "  CAST(birth_weight < 2500 AS INT) AS is_low_birth_weight\n",
+        "FROM view_discharge\n"
+      ]
+    },
+    {
+      "name": "dataset_diagnosis",
+      "displayName": "Top 15 diagnoses",
+      "queryLines": [
+        "SELECT\n",
+        "  discharge_id,\n",
+        "  discharge_year,\n",
+        "  hospital_service_area,\n",
+        "  hospital_county,\n",
+        "  ccsr_diagnosis_code,\n",
+        "  ccsr_diagnosis_description,\n",
+        "  length_of_stay,\n",
+        "  total_charges,\n",
+        "  total_costs,\n",
+        "  CAST(is_expired AS INT) AS is_expired,\n",
+        "  CAST(is_severe AS INT) AS is_severe,\n",
+        "  CAST(is_surgical AS INT) AS is_surgical,\n",
+        "  CAST(is_emergency_department AS INT) AS is_emergency_department\n",
+        "FROM view_discharge\n",
+        "WHERE ccsr_diagnosis_code IN (\n",
+        "  SELECT ccsr_diagnosis_code\n",
+        "  FROM view_discharge\n",
+        "  GROUP BY ccsr_diagnosis_code\n",
+        "  ORDER BY count(1) DESC\n",
+        "  LIMIT 15\n",
+        ")\n"
+      ]
+    },
+    {
+      "name": "dataset_procedure",
+      "displayName": "Top 15 procedures",
+      "queryLines": [
+        "SELECT\n",
+        "  discharge_id,\n",
+        "  discharge_year,\n",
+        "  hospital_service_area,\n",
+        "  hospital_county,\n",
+        "  ccsr_procedure_code,\n",
+        "  ccsr_procedure_description,\n",
+        "  length_of_stay,\n",
+        "  total_charges,\n",
+        "  total_costs,\n",
+        "  CAST(is_expired AS INT) AS is_expired,\n",
+        "  CAST(is_severe AS INT) AS is_severe,\n",
+        "  CAST(is_surgical AS INT) AS is_surgical,\n",
+        "  CAST(is_emergency_department AS INT) AS is_emergency_department\n",
+        "FROM view_discharge\n",
+        "WHERE ccsr_procedure_code IN (\n",
+        "  SELECT ccsr_procedure_code\n",
+        "  FROM view_discharge\n",
+        "  WHERE ccsr_procedure_code <> 'Not Applicable'\n",
+        "  GROUP BY ccsr_procedure_code\n",
+        "  ORDER BY count(1) DESC\n",
+        "  LIMIT 15\n",
+        ")\n"
+      ]
+    },
+    {
+      "name": "dataset_drg",
+      "displayName": "Top 15 DRGs by cost",
+      "queryLines": [
+        "SELECT\n",
+        "  discharge_id,\n",
+        "  discharge_year,\n",
+        "  hospital_service_area,\n",
+        "  hospital_county,\n",
+        "  apr_drg_code,\n",
+        "  apr_drg_description,\n",
+        "  length_of_stay,\n",
+        "  total_charges,\n",
+        "  total_costs,\n",
+        "  CAST(is_expired AS INT) AS is_expired,\n",
+        "  CAST(is_severe AS INT) AS is_severe,\n",
+        "  CAST(is_surgical AS INT) AS is_surgical,\n",
+        "  CAST(is_emergency_department AS INT) AS is_emergency_department\n",
+        "FROM view_discharge\n",
+        "WHERE apr_drg_code IN (\n",
+        "  SELECT apr_drg_code\n",
+        "  FROM view_discharge\n",
+        "  GROUP BY apr_drg_code\n",
+        "  ORDER BY sum(total_costs) DESC\n",
+        "  LIMIT 15\n",
+        ")\n"
+      ]
+    },
+    {
+      "name": "dataset_facility_benchmark",
+      "displayName": "Hospital benchmark",
+      "queryLines": [
+        "SELECT\n",
+        "  discharge_year,\n",
+        "  hospital_service_area,\n",
+        "  hospital_county,\n",
+        "  facility_name,\n",
+        "  discharge_count,\n",
+        "  round(average_length_of_stay, 2) AS average_length_of_stay,\n",
+        "  round(length_of_stay_index, 2) AS length_of_stay_index,\n",
+        "  round(average_costs, 0) AS average_costs,\n",
+        "  round(costs_index, 2) AS costs_index,\n",
+        "  round(100 * mortality_rate, 2) AS mortality_rate_percent,\n",
+        "  round(mortality_index, 2) AS mortality_index\n",
+        "FROM report_facility_benchmark\n",
+        "WHERE discharge_count >= 1000\n",
+        "ORDER BY discharge_year DESC, discharge_count DESC\n"
+      ]
+    },
+    {
+      "name": "dataset_quality",
+      "displayName": "Quality checks",
+      "queryLines": [
+        "SELECT\n",
+        "  table_name,\n",
+        "  check_level,\n",
+        "  check_name,\n",
+        "  failed_row_count,\n",
+        "  CASE WHEN is_passed THEN 'Passed' ELSE 'Review' END AS check_status,\n",
+        "  CAST(is_passed AS INT) AS passed_count,\n",
+        "  CAST(NOT is_passed AND check_level = 'critical' AS INT) AS critical_failure_count,\n",
+        "  CAST(NOT is_passed AND check_level = 'warning' AS INT) AS warning_count,\n",
+        "  checked_at\n",
+        "FROM report_quality\n",
+        "ORDER BY is_passed, check_level, check_name\n"
+      ]
+    },
+    {
+      "name": "dataset_load",
+      "displayName": "Source loads",
+      "queryLines": [
+        "SELECT\n",
+        "  source_dataset_id,\n",
+        "  load_type,\n",
+        "  landed_row_count,\n",
+        "  source_row_count,\n",
+        "  source_updated_at,\n",
+        "  loaded_at\n",
+        "FROM report_load\n",
+        "ORDER BY loaded_at DESC\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "page_overview",
+      "displayName": "Overview",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "text_overview_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## New York inpatient discharges, 2021 to 2024"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "text_overview_note",
+            "multilineTextboxSpec": {
+              "lines": [
+                "One row per discharge from the SPARCS de-identified files. Costs are the estimated cost of the care, charges are what the hospital billed."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_discharge_count",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "count(discharge_id)",
+                      "expression": "COUNT(`discharge_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(discharge_id)",
+                  "displayName": "Discharges",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Discharges"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_facility_count",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "countdistinct(permanent_facility_id)",
+                      "expression": "COUNT(DISTINCT `permanent_facility_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "countdistinct(permanent_facility_id)",
+                  "displayName": "Hospitals",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Hospitals"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_patient_day_count",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "sum(length_of_stay)",
+                      "expression": "SUM(`length_of_stay`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(length_of_stay)",
+                  "displayName": "Patient days",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Patient days"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_average_length_of_stay",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "avg(length_of_stay)",
+                      "expression": "AVG(`length_of_stay`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(length_of_stay)",
+                  "displayName": "Average length of stay (days)",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average length of stay (days)"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_total_costs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "sum(total_costs)",
+                      "expression": "SUM(`total_costs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_costs)",
+                  "displayName": "Total costs",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total costs"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_average_costs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "avg(total_costs)",
+                      "expression": "AVG(`total_costs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(total_costs)",
+                  "displayName": "Average costs per discharge",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average costs per discharge"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_mortality_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "avg(is_expired)",
+                      "expression": "AVG(`is_expired`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(is_expired)",
+                  "displayName": "Mortality rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Mortality rate"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_emergency_department_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "avg(is_emergency_department)",
+                      "expression": "AVG(`is_emergency_department`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(is_emergency_department)",
+                  "displayName": "Emergency department rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Emergency department rate"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_discharge_count_by_year",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "discharge_year",
+                      "expression": "`discharge_year`"
+                    },
+                    {
+                      "name": "count(discharge_id)",
+                      "expression": "COUNT(`discharge_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "discharge_year",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Discharge year"
+                },
+                "y": {
+                  "fieldName": "count(discharge_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Discharges",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Discharges by year"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_average_costs_by_year",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "discharge_year",
+                      "expression": "`discharge_year`"
+                    },
+                    {
+                      "name": "avg(total_costs)",
+                      "expression": "AVG(`total_costs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "discharge_year",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Discharge year"
+                },
+                "y": {
+                  "fieldName": "avg(total_costs)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Average costs",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average costs per discharge by year"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_discharge_count_by_area",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "hospital_service_area",
+                      "expression": "`hospital_service_area`"
+                    },
+                    {
+                      "name": "count(discharge_id)",
+                      "expression": "COUNT(`discharge_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "count(discharge_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Discharges",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "hospital_service_area",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Hospital service area"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Discharges by hospital service area"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_discharge_count_by_diagnosis",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_diagnosis",
+                  "fields": [
+                    {
+                      "name": "ccsr_diagnosis_description",
+                      "expression": "`ccsr_diagnosis_description`"
+                    },
+                    {
+                      "name": "count(discharge_id)",
+                      "expression": "COUNT(`discharge_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "count(discharge_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Discharges",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "ccsr_diagnosis_description",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Diagnosis"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Top 15 diagnoses by discharges"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 14,
+            "width": 6,
+            "height": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "page_hospital",
+      "displayName": "Hospitals",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "text_hospital_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## How hospitals compare"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "text_hospital_note",
+            "multilineTextboxSpec": {
+              "lines": [
+                "An index of 1.00 means the hospital matches the state average for the same DRG, severity and mortality risk in the same year. Above 1.00 means longer stays, higher costs or more deaths than expected. Use it to choose where to look, not as a verdict on quality."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_average_costs_by_area",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "hospital_service_area",
+                      "expression": "`hospital_service_area`"
+                    },
+                    {
+                      "name": "avg(total_costs)",
+                      "expression": "AVG(`total_costs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "avg(total_costs)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Average costs",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "hospital_service_area",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Hospital service area"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average costs per discharge by area"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_average_length_of_stay_by_area",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "hospital_service_area",
+                      "expression": "`hospital_service_area`"
+                    },
+                    {
+                      "name": "avg(length_of_stay)",
+                      "expression": "AVG(`length_of_stay`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "avg(length_of_stay)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Average days",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "hospital_service_area",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Hospital service area"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average length of stay by area"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "table_facility_benchmark",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_facility_benchmark",
+                  "fields": [
+                    {
+                      "name": "discharge_year",
+                      "expression": "`discharge_year`"
+                    },
+                    {
+                      "name": "facility_name",
+                      "expression": "`facility_name`"
+                    },
+                    {
+                      "name": "hospital_county",
+                      "expression": "`hospital_county`"
+                    },
+                    {
+                      "name": "hospital_service_area",
+                      "expression": "`hospital_service_area`"
+                    },
+                    {
+                      "name": "discharge_count",
+                      "expression": "`discharge_count`"
+                    },
+                    {
+                      "name": "average_length_of_stay",
+                      "expression": "`average_length_of_stay`"
+                    },
+                    {
+                      "name": "length_of_stay_index",
+                      "expression": "`length_of_stay_index`"
+                    },
+                    {
+                      "name": "average_costs",
+                      "expression": "`average_costs`"
+                    },
+                    {
+                      "name": "costs_index",
+                      "expression": "`costs_index`"
+                    },
+                    {
+                      "name": "mortality_rate_percent",
+                      "expression": "`mortality_rate_percent`"
+                    },
+                    {
+                      "name": "mortality_index",
+                      "expression": "`mortality_index`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "discharge_year",
+                    "displayName": "Year"
+                  },
+                  {
+                    "fieldName": "facility_name",
+                    "displayName": "Hospital"
+                  },
+                  {
+                    "fieldName": "hospital_county",
+                    "displayName": "County"
+                  },
+                  {
+                    "fieldName": "hospital_service_area",
+                    "displayName": "Area"
+                  },
+                  {
+                    "fieldName": "discharge_count",
+                    "displayName": "Discharges"
+                  },
+                  {
+                    "fieldName": "average_length_of_stay",
+                    "displayName": "Average days"
+                  },
+                  {
+                    "fieldName": "length_of_stay_index",
+                    "displayName": "Length of stay index"
+                  },
+                  {
+                    "fieldName": "average_costs",
+                    "displayName": "Average costs (USD)"
+                  },
+                  {
+                    "fieldName": "costs_index",
+                    "displayName": "Costs index"
+                  },
+                  {
+                    "fieldName": "mortality_rate_percent",
+                    "displayName": "Mortality rate (%)"
+                  },
+                  {
+                    "fieldName": "mortality_index",
+                    "displayName": "Mortality index"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Hospital benchmark (1,000 or more discharges in the year)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 12,
+            "height": 10
+          }
+        }
+      ]
+    },
+    {
+      "name": "page_clinical",
+      "displayName": "Clinical",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "text_clinical_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## What patients are treated for and how sick they are"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_severe_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "avg(is_severe)",
+                      "expression": "AVG(`is_severe`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(is_severe)",
+                  "displayName": "Major or extreme severity",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Major or extreme severity"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_surgical_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "avg(is_surgical)",
+                      "expression": "AVG(`is_surgical`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(is_surgical)",
+                  "displayName": "Surgical rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Surgical rate"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 1,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_home_discharge_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "avg(is_home_discharge)",
+                      "expression": "AVG(`is_home_discharge`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(is_home_discharge)",
+                  "displayName": "Home discharge rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Home discharge rate"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 1,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_left_against_medical_advice_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "avg(is_left_against_medical_advice)",
+                      "expression": "AVG(`is_left_against_medical_advice`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(is_left_against_medical_advice)",
+                  "displayName": "Left against medical advice",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Left against medical advice"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 1,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_discharge_count_by_severity",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "discharge_year",
+                      "expression": "`discharge_year`"
+                    },
+                    {
+                      "name": "count(discharge_id)",
+                      "expression": "COUNT(`discharge_id`)"
+                    },
+                    {
+                      "name": "apr_severity_of_illness",
+                      "expression": "`apr_severity_of_illness`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "discharge_year",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Discharge year"
+                },
+                "y": {
+                  "fieldName": "count(discharge_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Discharges",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "apr_severity_of_illness",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Minor",
+                        "Moderate",
+                        "Major",
+                        "Extreme",
+                        "Undetermined"
+                      ]
+                    }
+                  },
+                  "displayName": "Severity of illness"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Discharges by severity and year"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_mortality_rate_by_severity",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "apr_risk_of_mortality",
+                      "expression": "`apr_risk_of_mortality`"
+                    },
+                    {
+                      "name": "avg(is_expired)",
+                      "expression": "AVG(`is_expired`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "apr_risk_of_mortality",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Minor",
+                        "Moderate",
+                        "Major",
+                        "Extreme",
+                        "Undetermined"
+                      ]
+                    }
+                  },
+                  "displayName": "Risk of mortality"
+                },
+                "y": {
+                  "fieldName": "avg(is_expired)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Mortality rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Mortality rate by risk of mortality"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 4,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_discharge_count_by_mdc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "major_diagnostic_category",
+                      "expression": "`major_diagnostic_category`"
+                    },
+                    {
+                      "name": "count(discharge_id)",
+                      "expression": "COUNT(`discharge_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "count(discharge_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Discharges",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "major_diagnostic_category",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Major diagnostic category"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Discharges by major diagnostic category"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 6,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_mortality_rate_by_diagnosis",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_diagnosis",
+                  "fields": [
+                    {
+                      "name": "ccsr_diagnosis_description",
+                      "expression": "`ccsr_diagnosis_description`"
+                    },
+                    {
+                      "name": "avg(is_expired)",
+                      "expression": "AVG(`is_expired`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "avg(is_expired)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Mortality rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "ccsr_diagnosis_description",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Diagnosis"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Mortality rate of the top 15 diagnoses"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 10,
+            "width": 6,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_discharge_count_by_procedure",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_procedure",
+                  "fields": [
+                    {
+                      "name": "ccsr_procedure_description",
+                      "expression": "`ccsr_procedure_description`"
+                    },
+                    {
+                      "name": "count(discharge_id)",
+                      "expression": "COUNT(`discharge_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "count(discharge_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Discharges",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "ccsr_procedure_description",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Procedure"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Top 15 procedures by discharges"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_discharge_count_by_disposition",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "disposition_group",
+                      "expression": "`disposition_group`"
+                    },
+                    {
+                      "name": "count(discharge_id)",
+                      "expression": "COUNT(`discharge_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "count(discharge_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Discharges",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "disposition_group",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Disposition group"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Discharges by destination"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 19,
+            "width": 6,
+            "height": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "page_payer",
+      "displayName": "Payers and costs",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "text_payer_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Who pays and what it costs"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_total_charges",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "sum(total_charges)",
+                      "expression": "SUM(`total_charges`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_charges)",
+                  "displayName": "Total charges",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total charges"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_payer_total_costs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "sum(total_costs)",
+                      "expression": "SUM(`total_costs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_costs)",
+                  "displayName": "Total costs",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total costs"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_average_charges",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "avg(total_charges)",
+                      "expression": "AVG(`total_charges`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(total_charges)",
+                  "displayName": "Average charges per discharge",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average charges per discharge"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_discharge_count_by_payer",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "discharge_year",
+                      "expression": "`discharge_year`"
+                    },
+                    {
+                      "name": "count(discharge_id)",
+                      "expression": "COUNT(`discharge_id`)"
+                    },
+                    {
+                      "name": "payer_group_1",
+                      "expression": "`payer_group_1`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "discharge_year",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Discharge year"
+                },
+                "y": {
+                  "fieldName": "count(discharge_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Discharges",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "payer_group_1",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Medicare",
+                        "Medicaid",
+                        "Commercial",
+                        "Self-Pay",
+                        "Other Government",
+                        "Other",
+                        "Not Available"
+                      ]
+                    }
+                  },
+                  "displayName": "Primary payer group"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Discharges by primary payer and year"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_average_charges_by_year",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "discharge_year",
+                      "expression": "`discharge_year`"
+                    },
+                    {
+                      "name": "avg(total_charges)",
+                      "expression": "AVG(`total_charges`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "discharge_year",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Discharge year"
+                },
+                "y": {
+                  "fieldName": "avg(total_charges)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Average charges",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average charges per discharge by year"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 4,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_average_costs_by_payer",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "payment_typology_1",
+                      "expression": "`payment_typology_1`"
+                    },
+                    {
+                      "name": "avg(total_costs)",
+                      "expression": "AVG(`total_costs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "avg(total_costs)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Average costs",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "payment_typology_1",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Primary payer"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average costs per discharge by primary payer"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_total_costs_by_drg",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_drg",
+                  "fields": [
+                    {
+                      "name": "apr_drg_description",
+                      "expression": "`apr_drg_description`"
+                    },
+                    {
+                      "name": "sum(total_costs)",
+                      "expression": "SUM(`total_costs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(total_costs)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Total costs",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "apr_drg_description",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "APR DRG"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Top 15 DRGs by total costs"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 10,
+            "width": 6,
+            "height": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "page_patient",
+      "displayName": "Patients",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "text_patient_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Who the patients are"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_newborn_count",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "sum(is_newborn)",
+                      "expression": "SUM(`is_newborn`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(is_newborn)",
+                  "displayName": "Newborns",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Newborns"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_average_birth_weight",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "avg(birth_weight)",
+                      "expression": "AVG(`birth_weight`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(birth_weight)",
+                  "displayName": "Average birth weight (grams)",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average birth weight (grams)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_low_birth_weight_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "avg(is_low_birth_weight)",
+                      "expression": "AVG(`is_low_birth_weight`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(is_low_birth_weight)",
+                  "displayName": "Low birth weight rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Low birth weight rate"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_discharge_count_by_age_group",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "age_group",
+                      "expression": "`age_group`"
+                    },
+                    {
+                      "name": "count(discharge_id)",
+                      "expression": "COUNT(`discharge_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "age_group",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "0-17",
+                        "18-29",
+                        "30-49",
+                        "50-69",
+                        "70 or Older"
+                      ]
+                    }
+                  },
+                  "displayName": "Age group"
+                },
+                "y": {
+                  "fieldName": "count(discharge_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Discharges",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Discharges by age group"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_average_costs_by_age_group",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "age_group",
+                      "expression": "`age_group`"
+                    },
+                    {
+                      "name": "avg(total_costs)",
+                      "expression": "AVG(`total_costs`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "age_group",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "0-17",
+                        "18-29",
+                        "30-49",
+                        "50-69",
+                        "70 or Older"
+                      ]
+                    }
+                  },
+                  "displayName": "Age group"
+                },
+                "y": {
+                  "fieldName": "avg(total_costs)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Average costs",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average costs per discharge by age group"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 4,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_discharge_count_by_race",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "race",
+                      "expression": "`race`"
+                    },
+                    {
+                      "name": "count(discharge_id)",
+                      "expression": "COUNT(`discharge_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "count(discharge_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Discharges",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "race",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Race"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Discharges by race"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_discharge_count_by_gender",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "gender",
+                      "expression": "`gender`"
+                    },
+                    {
+                      "name": "count(discharge_id)",
+                      "expression": "COUNT(`discharge_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "count(discharge_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Discharges",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "gender",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Gender"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Discharges by gender"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 10,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_emergency_department_rate_by_race",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "race",
+                      "expression": "`race`"
+                    },
+                    {
+                      "name": "avg(is_emergency_department)",
+                      "expression": "AVG(`is_emergency_department`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "avg(is_emergency_department)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Emergency department rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "race",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Race"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Emergency department rate by race"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_left_against_medical_advice_rate_by_payer",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "payment_typology_1",
+                      "expression": "`payment_typology_1`"
+                    },
+                    {
+                      "name": "avg(is_left_against_medical_advice)",
+                      "expression": "AVG(`is_left_against_medical_advice`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "avg(is_left_against_medical_advice)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Left against medical advice rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "payment_typology_1",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Primary payer"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Left against medical advice by primary payer"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 16,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "page_quality",
+      "displayName": "Data quality",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "text_quality_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Is the data complete and current"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_passed_count",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_quality",
+                  "fields": [
+                    {
+                      "name": "sum(passed_count)",
+                      "expression": "SUM(`passed_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(passed_count)",
+                  "displayName": "Checks passed",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Checks passed"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_critical_failure_count",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_quality",
+                  "fields": [
+                    {
+                      "name": "sum(critical_failure_count)",
+                      "expression": "SUM(`critical_failure_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(critical_failure_count)",
+                  "displayName": "Critical failures",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Critical failures"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_warning_count",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_quality",
+                  "fields": [
+                    {
+                      "name": "sum(warning_count)",
+                      "expression": "SUM(`warning_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(warning_count)",
+                  "displayName": "Warnings to review",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Warnings to review"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "table_quality",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_quality",
+                  "fields": [
+                    {
+                      "name": "table_name",
+                      "expression": "`table_name`"
+                    },
+                    {
+                      "name": "check_level",
+                      "expression": "`check_level`"
+                    },
+                    {
+                      "name": "check_name",
+                      "expression": "`check_name`"
+                    },
+                    {
+                      "name": "check_status",
+                      "expression": "`check_status`"
+                    },
+                    {
+                      "name": "failed_row_count",
+                      "expression": "`failed_row_count`"
+                    },
+                    {
+                      "name": "checked_at",
+                      "expression": "`checked_at`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "table_name",
+                    "displayName": "Table"
+                  },
+                  {
+                    "fieldName": "check_level",
+                    "displayName": "Level"
+                  },
+                  {
+                    "fieldName": "check_name",
+                    "displayName": "Check"
+                  },
+                  {
+                    "fieldName": "check_status",
+                    "displayName": "Status"
+                  },
+                  {
+                    "fieldName": "failed_row_count",
+                    "displayName": "Rows failed"
+                  },
+                  {
+                    "fieldName": "checked_at",
+                    "displayName": "Checked at"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Latest quality checks"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 12,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "table_load",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dataset_load",
+                  "fields": [
+                    {
+                      "name": "source_dataset_id",
+                      "expression": "`source_dataset_id`"
+                    },
+                    {
+                      "name": "load_type",
+                      "expression": "`load_type`"
+                    },
+                    {
+                      "name": "landed_row_count",
+                      "expression": "`landed_row_count`"
+                    },
+                    {
+                      "name": "source_row_count",
+                      "expression": "`source_row_count`"
+                    },
+                    {
+                      "name": "source_updated_at",
+                      "expression": "`source_updated_at`"
+                    },
+                    {
+                      "name": "loaded_at",
+                      "expression": "`loaded_at`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "source_dataset_id",
+                    "displayName": "Dataset"
+                  },
+                  {
+                    "fieldName": "load_type",
+                    "displayName": "Load type"
+                  },
+                  {
+                    "fieldName": "landed_row_count",
+                    "displayName": "Rows landed"
+                  },
+                  {
+                    "fieldName": "source_row_count",
+                    "displayName": "Rows at source"
+                  },
+                  {
+                    "fieldName": "source_updated_at",
+                    "displayName": "Source updated at"
+                  },
+                  {
+                    "fieldName": "loaded_at",
+                    "displayName": "Loaded at"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Loads from the source"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 12,
+            "height": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "page_filter",
+      "displayName": "Filters",
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "filter_discharge_year",
+            "queries": [
+              {
+                "name": "dataset_discharge_discharge_year",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "discharge_year",
+                      "expression": "`discharge_year`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dataset_diagnosis_discharge_year",
+                "query": {
+                  "datasetName": "dataset_diagnosis",
+                  "fields": [
+                    {
+                      "name": "discharge_year",
+                      "expression": "`discharge_year`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dataset_procedure_discharge_year",
+                "query": {
+                  "datasetName": "dataset_procedure",
+                  "fields": [
+                    {
+                      "name": "discharge_year",
+                      "expression": "`discharge_year`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dataset_drg_discharge_year",
+                "query": {
+                  "datasetName": "dataset_drg",
+                  "fields": [
+                    {
+                      "name": "discharge_year",
+                      "expression": "`discharge_year`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dataset_facility_benchmark_discharge_year",
+                "query": {
+                  "datasetName": "dataset_facility_benchmark",
+                  "fields": [
+                    {
+                      "name": "discharge_year",
+                      "expression": "`discharge_year`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "discharge_year",
+                    "displayName": "Discharge year",
+                    "queryName": "dataset_discharge_discharge_year"
+                  },
+                  {
+                    "fieldName": "discharge_year",
+                    "displayName": "Discharge year",
+                    "queryName": "dataset_diagnosis_discharge_year"
+                  },
+                  {
+                    "fieldName": "discharge_year",
+                    "displayName": "Discharge year",
+                    "queryName": "dataset_procedure_discharge_year"
+                  },
+                  {
+                    "fieldName": "discharge_year",
+                    "displayName": "Discharge year",
+                    "queryName": "dataset_drg_discharge_year"
+                  },
+                  {
+                    "fieldName": "discharge_year",
+                    "displayName": "Discharge year",
+                    "queryName": "dataset_facility_benchmark_discharge_year"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Discharge year"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_hospital_service_area",
+            "queries": [
+              {
+                "name": "dataset_discharge_hospital_service_area",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "hospital_service_area",
+                      "expression": "`hospital_service_area`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dataset_diagnosis_hospital_service_area",
+                "query": {
+                  "datasetName": "dataset_diagnosis",
+                  "fields": [
+                    {
+                      "name": "hospital_service_area",
+                      "expression": "`hospital_service_area`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dataset_procedure_hospital_service_area",
+                "query": {
+                  "datasetName": "dataset_procedure",
+                  "fields": [
+                    {
+                      "name": "hospital_service_area",
+                      "expression": "`hospital_service_area`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dataset_drg_hospital_service_area",
+                "query": {
+                  "datasetName": "dataset_drg",
+                  "fields": [
+                    {
+                      "name": "hospital_service_area",
+                      "expression": "`hospital_service_area`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dataset_facility_benchmark_hospital_service_area",
+                "query": {
+                  "datasetName": "dataset_facility_benchmark",
+                  "fields": [
+                    {
+                      "name": "hospital_service_area",
+                      "expression": "`hospital_service_area`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "hospital_service_area",
+                    "displayName": "Hospital service area",
+                    "queryName": "dataset_discharge_hospital_service_area"
+                  },
+                  {
+                    "fieldName": "hospital_service_area",
+                    "displayName": "Hospital service area",
+                    "queryName": "dataset_diagnosis_hospital_service_area"
+                  },
+                  {
+                    "fieldName": "hospital_service_area",
+                    "displayName": "Hospital service area",
+                    "queryName": "dataset_procedure_hospital_service_area"
+                  },
+                  {
+                    "fieldName": "hospital_service_area",
+                    "displayName": "Hospital service area",
+                    "queryName": "dataset_drg_hospital_service_area"
+                  },
+                  {
+                    "fieldName": "hospital_service_area",
+                    "displayName": "Hospital service area",
+                    "queryName": "dataset_facility_benchmark_hospital_service_area"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Hospital service area"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_hospital_county",
+            "queries": [
+              {
+                "name": "dataset_discharge_hospital_county",
+                "query": {
+                  "datasetName": "dataset_discharge",
+                  "fields": [
+                    {
+                      "name": "hospital_county",
+                      "expression": "`hospital_county`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dataset_diagnosis_hospital_county",
+                "query": {
+                  "datasetName": "dataset_diagnosis",
+                  "fields": [
+                    {
+                      "name": "hospital_county",
+                      "expression": "`hospital_county`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dataset_procedure_hospital_county",
+                "query": {
+                  "datasetName": "dataset_procedure",
+                  "fields": [
+                    {
+                      "name": "hospital_county",
+                      "expression": "`hospital_county`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dataset_drg_hospital_county",
+                "query": {
+                  "datasetName": "dataset_drg",
+                  "fields": [
+                    {
+                      "name": "hospital_county",
+                      "expression": "`hospital_county`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dataset_facility_benchmark_hospital_county",
+                "query": {
+                  "datasetName": "dataset_facility_benchmark",
+                  "fields": [
+                    {
+                      "name": "hospital_county",
+                      "expression": "`hospital_county`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "hospital_county",
+                    "displayName": "Hospital county",
+                    "queryName": "dataset_discharge_hospital_county"
+                  },
+                  {
+                    "fieldName": "hospital_county",
+                    "displayName": "Hospital county",
+                    "queryName": "dataset_diagnosis_hospital_county"
+                  },
+                  {
+                    "fieldName": "hospital_county",
+                    "displayName": "Hospital county",
+                    "queryName": "dataset_procedure_hospital_county"
+                  },
+                  {
+                    "fieldName": "hospital_county",
+                    "displayName": "Hospital county",
+                    "queryName": "dataset_drg_hospital_county"
+                  },
+                  {
+                    "fieldName": "hospital_county",
+                    "displayName": "Hospital county",
+                    "queryName": "dataset_facility_benchmark_hospital_county"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Hospital county"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        }
+      ]
+    }
+  ]
+}

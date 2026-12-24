@@ -1,0 +1,293 @@
+resources:
+  genie_spaces:
+    genie_discharge:
+      title: genie_discharge
+      description: Ask questions about New York inpatient discharges from 2021 to 2024
+      warehouse_id: ${var.warehouse_id}
+      serialized_space:
+        version: 2
+        config:
+          sample_questions:
+            - id: 5a01c5d15c4a49e00000000000000001
+              question:
+                - How many discharges were there each year and what did they cost?
+            - id: 5a01c5d15c4a49e00000000000000002
+              question:
+                - Which 10 diagnoses had the most discharges in 2024?
+            - id: 5a01c5d15c4a49e00000000000000003
+              question:
+                - Which large hospitals have the lowest costs index in 2024?
+            - id: 5a01c5d15c4a49e00000000000000004
+              question:
+                - How does average length of stay differ between hospital service areas?
+            - id: 5a01c5d15c4a49e00000000000000005
+              question:
+                - What share of discharges does each primary payer group cover?
+            - id: 5a01c5d15c4a49e00000000000000006
+              question:
+                - How did the emergency department rate change between 2021 and 2024?
+        data_sources:
+          metric_views:
+            - identifier: ${var.catalog}.gold.metric_discharge
+              description:
+                - Governed dimensions and measures for every inpatient discharge. Use measure() for every measure.
+              column_configs:
+                - column_name: age_group
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: apr_drg_description
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: apr_mdc_description
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: ccsr_diagnosis_description
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: ccsr_procedure_description
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: disposition_group
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: facility_name
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_county
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_service_area
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: patient_disposition
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: payer_group_1
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: payment_typology_1
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: race
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: type_of_admission
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+          tables:
+            - identifier: ${var.catalog}.gold.report_facility_benchmark
+              description:
+                - One row per hospital and year that compares length of stay, costs and mortality with the state average for the same DRG, severity and mortality risk.
+              column_configs:
+                - column_name: facility_name
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_county
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_service_area
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+        instructions:
+          text_instructions:
+            - id: 5a02c5d15c4a49e00000000000000001
+              content:
+                - "Each row of the source is one inpatient discharge, not one patient.\n"
+                - "Answer counts, averages and rates with metric_discharge and wrap every measure in measure().\n"
+                - "Use report_facility_benchmark when the question compares hospitals fairly, asks for an index or asks for expected values. An index above 1 is higher than expected and an index below 1 is lower than expected.\n"
+                - "Charges are the amounts billed. Costs are the estimated costs of care. When the user says cost or spend, use costs. When the user says bill or charge, use charges.\n"
+                - "All rates are stored as fractions between 0 and 1. Show them as percentages.\n"
+                - "The patient_id, discharge_id, admission_date and discharge_date columns are synthetic. Refuse questions about readmissions, repeat patients, months, seasons or weekdays and explain that the public files only publish the discharge year.\n"
+                - "Length of stay is capped at 120 days in the source, so averages for very long stays are slightly low.\n"
+                - "Rows where the hospital is Redacted for Confidentiality have no hospital, county or area. Exclude them when ranking hospitals, counties or areas.\n"
+                - "Facility names, diagnoses, procedures, DRGs and MDCs are stored in upper case.\n"
+                - "Payer questions refer to the primary payer, payment_typology_1 or payer_group_1, unless the user names the secondary or tertiary payer.\n"
+          example_question_sqls:
+            - id: 5a03c5d15c4a49e00000000000000001
+              question:
+                - How many discharges were there each year and what did they cost?
+              sql:
+                - |-
+                  SELECT
+                    discharge_year,
+                    measure(discharge_count) AS discharge_count,
+                    measure(total_costs) AS total_costs,
+                    measure(average_costs) AS average_costs
+                  FROM ${var.catalog}.gold.metric_discharge
+                  GROUP BY ALL
+                  ORDER BY discharge_year
+            - id: 5a03c5d15c4a49e00000000000000002
+              question:
+                - Which 10 diagnoses had the most discharges in 2024?
+              sql:
+                - |-
+                  SELECT
+                    ccsr_diagnosis_description,
+                    measure(discharge_count) AS discharge_count,
+                    measure(average_length_of_stay) AS average_length_of_stay
+                  FROM ${var.catalog}.gold.metric_discharge
+                  WHERE discharge_year = 2024
+                  GROUP BY ALL
+                  ORDER BY discharge_count DESC
+                  LIMIT 10
+            - id: 5a03c5d15c4a49e00000000000000003
+              question:
+                - What is the mortality rate by risk of mortality and year?
+              sql:
+                - |-
+                  SELECT
+                    discharge_year,
+                    apr_risk_of_mortality,
+                    measure(mortality_rate) AS mortality_rate
+                  FROM ${var.catalog}.gold.metric_discharge
+                  GROUP BY ALL
+                  ORDER BY discharge_year, mortality_rate DESC
+            - id: 5a03c5d15c4a49e00000000000000004
+              question:
+                - What share of discharges does each primary payer group cover?
+              sql:
+                - |-
+                  WITH payer AS (
+                    SELECT
+                      payer_group_1,
+                      measure(discharge_count) AS discharge_count
+                    FROM ${var.catalog}.gold.metric_discharge
+                    GROUP BY ALL
+                  )
+                  SELECT
+                    payer_group_1,
+                    discharge_count,
+                    try_divide(discharge_count, sum(discharge_count) OVER ()) AS discharge_share_rate
+                  FROM payer
+                  ORDER BY discharge_count DESC
+            - id: 5a03c5d15c4a49e00000000000000005
+              question:
+                - Which large hospitals have the lowest costs index in 2024?
+              sql:
+                - |-
+                  SELECT
+                    facility_name,
+                    hospital_county,
+                    discharge_count,
+                    costs_index
+                  FROM ${var.catalog}.gold.report_facility_benchmark
+                  WHERE discharge_year = 2024
+                    AND discharge_count >= 5000
+                  ORDER BY costs_index
+                  LIMIT 10
+            - id: 5a03c5d15c4a49e00000000000000006
+              question:
+                - How does average length of stay differ between hospital service areas?
+              sql:
+                - |-
+                  SELECT
+                    hospital_service_area,
+                    measure(average_length_of_stay) AS average_length_of_stay,
+                    measure(discharge_count) AS discharge_count
+                  FROM ${var.catalog}.gold.metric_discharge
+                  WHERE hospital_service_area <> 'Redacted for Confidentiality'
+                  GROUP BY ALL
+                  ORDER BY average_length_of_stay DESC
+            - id: 5a03c5d15c4a49e00000000000000007
+              question:
+                - Which DRGs account for the highest total costs?
+              sql:
+                - |-
+                  SELECT
+                    apr_drg_code,
+                    apr_drg_description,
+                    measure(total_costs) AS total_costs,
+                    measure(discharge_count) AS discharge_count,
+                    measure(average_costs) AS average_costs
+                  FROM ${var.catalog}.gold.metric_discharge
+                  GROUP BY ALL
+                  ORDER BY total_costs DESC
+                  LIMIT 10
+            - id: 5a03c5d15c4a49e00000000000000008
+              question:
+                - What is the low birth weight rate by hospital service area?
+              sql:
+                - |-
+                  SELECT
+                    hospital_service_area,
+                    measure(newborn_count) AS newborn_count,
+                    measure(average_birth_weight) AS average_birth_weight,
+                    measure(low_birth_weight_rate) AS low_birth_weight_rate
+                  FROM ${var.catalog}.gold.metric_discharge
+                  WHERE type_of_admission = 'Newborn'
+                    AND hospital_service_area <> 'Redacted for Confidentiality'
+                  GROUP BY ALL
+                  ORDER BY low_birth_weight_rate DESC
+        benchmarks:
+          questions:
+            - id: 5a04c5d15c4a49e00000000000000001
+              question:
+                - What was the total number of discharges in 2023?
+              answer:
+                - format: SQL
+                  content:
+                    - |-
+                      SELECT measure(discharge_count) AS discharge_count
+                      FROM ${var.catalog}.gold.metric_discharge
+                      WHERE discharge_year = 2023
+            - id: 5a04c5d15c4a49e00000000000000002
+              question:
+                - Which hospital service area had the highest average costs per discharge in 2024?
+              answer:
+                - format: SQL
+                  content:
+                    - |-
+                      SELECT
+                        hospital_service_area,
+                        measure(average_costs) AS average_costs
+                      FROM ${var.catalog}.gold.metric_discharge
+                      WHERE discharge_year = 2024
+                        AND hospital_service_area <> 'Redacted for Confidentiality'
+                      GROUP BY ALL
+                      ORDER BY average_costs DESC
+                      LIMIT 1
+            - id: 5a04c5d15c4a49e00000000000000003
+              question:
+                - What percentage of Medicaid patients left against medical advice?
+              answer:
+                - format: SQL
+                  content:
+                    - |-
+                      SELECT measure(left_against_medical_advice_rate) AS left_against_medical_advice_rate
+                      FROM ${var.catalog}.gold.metric_discharge
+                      WHERE payment_typology_1 = 'Medicaid'
+            - id: 5a04c5d15c4a49e00000000000000004
+              question:
+                - What is the in-hospital death rate for patients aged 70 or older?
+              answer:
+                - format: SQL
+                  content:
+                    - |-
+                      SELECT measure(mortality_rate) AS mortality_rate
+                      FROM ${var.catalog}.gold.metric_discharge
+                      WHERE age_group = '70 or Older'
+            - id: 5a04c5d15c4a49e00000000000000005
+              question:
+                - What is the average length of stay for septicemia by year?
+              answer:
+                - format: SQL
+                  content:
+                    - |-
+                      SELECT
+                        discharge_year,
+                        measure(average_length_of_stay) AS average_length_of_stay
+                      FROM ${var.catalog}.gold.metric_discharge
+                      WHERE ccsr_diagnosis_description = 'SEPTICEMIA'
+                      GROUP BY ALL
+                      ORDER BY discharge_year
+            - id: 5a04c5d15c4a49e00000000000000006
+              question:
+                - How many hospitals reported discharges in Kings county in 2024?
+              answer:
+                - format: SQL
+                  content:
+                    - |-
+                      SELECT measure(facility_count) AS facility_count
+                      FROM ${var.catalog}.gold.metric_discharge
+                      WHERE discharge_year = 2024
+                        AND hospital_county = 'Kings'
