@@ -113,6 +113,8 @@ The filters of the reports are:
 | `report_facility`, `report_region` | Rows without a hospital are left out | 21,232 stays have no hospital, so they cannot be compared |
 | `report_service_line` | Hospitals whose costs are higher than their charges get a `costs_gap` of zero | Their costs look wrong. BronxCare alone would add $619 million in 2024 |
 | `report_action` | Only the latest year | A decision is about now |
+| `report_ai_driver` | The latest two years, and groups that fill at least 1 percent of the compared rows | Small groups change a lot by chance |
+| `report_ai_summary` | The latest year, and at most the largest five hospitals and six services | A short text needs few facts |
 
 The grouping lists are in the [data dictionary](doc_data_dictionary.md#gold-columns).
 

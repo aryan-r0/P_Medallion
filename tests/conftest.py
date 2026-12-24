@@ -7,6 +7,9 @@ import pytest
 import yaml
 from delta import configure_spark_with_delta_pip
 from pyspark.sql import SparkSession
+from pyspark.sql.functions import udtf
+from pyspark.sql.types import ArrayType, DoubleType, StringType, StructType
+from pyspark.sql.udtf import AnalyzeResult
 
 SOURCE_PATH = Path(__file__).parent.parent / "src"
 CATALOG = "spark_catalog"
@@ -32,8 +35,38 @@ def spark(tmp_path_factory):
         .enableHiveSupport()
     )
     session = configure_spark_with_delta_pip(builder).getOrCreate()
+    register_ai_functions(session)
     yield session
     session.stop()
+
+
+@udtf
+class FakeTopDrivers:
+    @staticmethod
+    def analyze(input, metric, is_test, dimensions, aggregation, min_support):
+        schema = StructType().add("contributor", ArrayType(StringType()))
+        for name in ("metric_control", "metric_test", "change", "relative_change", "support"):
+            schema = schema.add(name, DoubleType())
+        return AnalyzeResult(schema, withSinglePartition=True)
+
+    def __init__(self):
+        self.totals = {}
+
+    def eval(self, input, metric, is_test, dimensions, aggregation, min_support):
+        for segment in ["all", *(f"{name}={input[name]}" for name in dimensions)]:
+            total = self.totals.setdefault(segment, [0.0, 0.0, 0])
+            total[int(input[is_test])] += input[metric]
+            total[2] += 1
+
+    def terminate(self):
+        for segment, (control, test, count) in self.totals.items():
+            relative_change = (test - control) / control if control else None
+            yield [segment], control, test, test - control, relative_change, count / self.totals["all"][2]
+
+
+def register_ai_functions(spark):
+    spark.udtf.register("ai_top_drivers", FakeTopDrivers)
+    spark.udf.register("ai_gen", lambda prompt: "Costs rose. | It matters. | Check the gap.")
 
 
 def run_sql_file(spark, name):

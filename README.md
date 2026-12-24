@@ -1,15 +1,16 @@
 # P_Medallion
 
-An end to end Medallion project on Databricks. It loads 8,561,184 New York hospital discharges (SPARCS, 2021 to 2024) from a public API, keeps them up to date, cleans them, models them as a star schema and turns them into 12 reports, a dashboard and a Genie agent for executives.
+An end to end Medallion project on Databricks. It loads 8,561,184 New York hospital discharges (SPARCS, 2021 to 2024) from a public API, keeps them up to date, cleans them, models them as a star schema and turns them into 17 reports, an executive dashboard with AI summaries, and a chatbot (Genie) that answers questions about all of it.
 
 ```mermaid
 flowchart LR
   api["SODA2 API<br/>4 datasets"] --> bronze[("bronze<br/>raw_discharge")] --> silver[("silver<br/>clean_discharge")] --> gold[("gold<br/>fact_discharge<br/>11 dimensions")] --> metric["metric_discharge<br/>27 measures"]
-  metric --> report["12 reports"]
+  metric --> report["17 reports<br/>2 written by AI"]
   gold --> report
   report --> dashboard["dashboard_discharge"]
   report --> genie
-  metric --> genie["genie_discharge"]
+  metric --> genie["genie_discharge<br/>chatbot"]
+  dashboard <-- Ask Genie --> genie
 ```
 
 ## What it says
@@ -34,14 +35,14 @@ databricks bundle deploy
 databricks bundle summary
 ```
 
-The last command prints the links to the job, the dashboard and Genie. On Databricks Free Edition, read [operation](docs/doc_operation.md#free-edition) first.
+The last command prints the links to the job, the dashboard and Genie. Two parts need a workspace setting: the custom charts and the AI texts. Read [before you start](docs/doc_operation.md#ai-and-custom-charts). On Databricks Free Edition, read [operation](docs/doc_operation.md#free-edition) first.
 
 ## Documentation
 
 | Document | What it covers |
 |---|---|
 | [Executive briefing](docs/doc_insight.md) | What the data says and what to do about it. Start here |
-| [Reports, dashboard and Genie](docs/doc_report.md) | Who reads what, how each report is calculated, how the dashboard is designed |
+| [Reports, dashboard and Genie](docs/doc_report.md) | Who reads what, how each report is calculated, every chart, the AI parts and the chatbot |
 | [Architecture](docs/doc_architecture.md) | Layers, catalog, folders, job, naming convention, design decisions |
 | [Incremental load](docs/doc_incremental_load.md) | How new, changed and deleted rows are found and applied |
 | [Transformation](docs/doc_transformation.md) | Every cleaning rule, filter and added column, with row counts |
@@ -57,7 +58,7 @@ The last command prints the links to the job, the dashboard and Genie. On Databr
 databricks.yml    bundle, variables and the dev and prod targets
 resources         job, dashboard and Genie
 src               setup, landing, bronze, silver, gold, report, quality, dashboard
-tests             pipeline test that runs on a laptop
+tests             pipeline and dashboard tests that run on a laptop
 docs              documentation
 ```
 

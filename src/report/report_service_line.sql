@@ -15,6 +15,7 @@ WITH service_line AS (
     sum(total_charges) AS total_charges,
     sum(total_costs) AS total_costs,
     sum(region_expected_costs) AS expected_costs,
+    sum(state_expected_costs) AS state_expected_costs,
     count_if(is_expired) AS death_count,
     sum(region_expected_mortality) AS expected_death_count,
     count_if(disposition_group = 'Left Against Medical Advice') AS left_against_medical_advice_count

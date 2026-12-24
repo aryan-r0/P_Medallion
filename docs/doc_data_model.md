@@ -173,11 +173,13 @@ flowchart LR
     metric_discharge["metric_discharge"]
     report_state[("report_scorecard<br/>report_region<br/>report_diagnosis")]
     report_cost_driver[("report_cost_driver")]
-    report_detail[("report_high_cost<br/>report_payer<br/>report_patient_group")]
+    report_detail[("report_high_cost<br/>report_payer<br/>report_patient_group<br/>report_care_path<br/>report_patient_mix")]
     report_service_line[("report_service_line")]
     report_facility[("report_facility")]
     report_action[("report_action")]
     report_audit["report_load<br/>report_quality"]
+    report_guide[("report_guide")]
+    report_ai[("report_ai_driver<br/>report_ai_summary")]
   end
 
   subgraph audit
@@ -196,10 +198,12 @@ flowchart LR
   view_discharge --> report_cost_driver & report_detail & report_service_line
   report_service_line --> report_facility
   report_state & report_cost_driver & report_detail & report_service_line & report_facility & report_audit --> report_action
+  view_discharge & report_action --> report_ai
   clean_discharge & fact_discharge --> log_quality
   log_load & log_quality & clean_discharge --> report_audit
-  report_state & report_cost_driver & report_detail & report_service_line & report_facility & report_action & report_audit --> dashboard_discharge
-  metric_discharge & report_cost_driver & report_service_line & report_facility & report_action --> genie_discharge
+  report_state & report_cost_driver & report_detail & report_service_line & report_facility & report_action & report_audit & report_guide & report_ai --> dashboard_discharge
+  metric_discharge & report_state & report_cost_driver & report_detail & report_service_line & report_facility & report_action & report_audit & report_guide & report_ai --> genie_discharge
+  dashboard_discharge <-- Ask Genie --> genie_discharge
 ```
 
 ## Grain and size
@@ -221,7 +225,7 @@ flowchart LR
 | `dim_payer` | One payer | 11 |
 | `dim_benchmark` | One year, region, DRG, severity and risk of mortality | 113,169 |
 
-The rows of each report are in [reports](doc_report.md#the-12-reports).
+The rows of each report are in [reports](doc_report.md#the-17-reports).
 
 ## Modelling rules
 

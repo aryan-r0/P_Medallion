@@ -80,7 +80,11 @@ Medicare stays rose from 841,481 to 929,267 since 2021, which is 10.4 percent. C
 
 **What to do.** A hospital cannot negotiate the prices of Medicare. Costs have to follow what Medicare pays.
 
-Report: `report_payer`. Dashboard page: Money.
+The AI ranking says the same. Of all groups, Medicare patients added the most costs in 2024: $3.0 billion. Stays with major severity added $2.6 billion, New York City $2.1 billion and patients of 70 or older $2.0 billion. These groups overlap, so do not add them up.
+
+Follow the money one step further, and the widest path is Medicare patients who need medical care without surgery. They cost $16.2 billion, more than a quarter of all costs.
+
+Report: `report_payer`, `report_ai_driver`, `report_care_path`. Dashboard page: Money.
 
 ## For the CEO
 
@@ -146,7 +150,9 @@ The number was 1,903 in 2021, and it grew every year. 26 hospitals are above the
 
 **What to do.** Count the patients who are ready to leave and still wait, and write down what each one waits for. Begin with mental health.
 
-Report: `report_service_line`. Dashboard page: Services.
+Look at where patients go next, too. Patients who leave for a nursing home or rehab are 12 percent of all stays, but 21 percent of all costs. Their next bed has to be ready in time.
+
+Report: `report_service_line`, `report_care_path`. Dashboard page: Services, Money, Patients.
 
 ### 7. Severe infections grow fastest and cost most above average
 

@@ -112,7 +112,7 @@ def run_pipeline(spark, landing_path):
         assert {parent["task_key"] for parent in task.get("depends_on", [])} <= finished
         if "sql_task" in task:
             run_sql_file(spark, task["sql_task"]["file"]["path"].removeprefix("../src/"))
-        else:
+        elif "condition_task" not in task:
             python_tasks[task["task_key"]]()
         finished.add(task["task_key"])
 
@@ -164,6 +164,10 @@ def test_reports_explain_the_change_in_costs_and_list_actions(spark, source, tmp
     assert count_rows(spark, "gold.report_scorecard") == 20
     assert count_rows(spark, "gold.report_action") == 9
     assert count_rows(spark, "gold.report_action", "finding IS NULL OR next_step IS NULL OR action_size IS NULL") == 0
+    assert count_rows(spark, "gold.report_ai_driver") > 0
+    assert count_rows(spark, "gold.report_ai_summary", "size(split(summary, '[|]')) = 3") == 6
+    for report in ("report_care_path", "report_patient_mix"):
+        assert float(spark.sql(f"SELECT sum(total_costs) FROM gold.{report}").first()[0]) == pytest.approx(float(sum(total_costs.values())))
     benchmarked = spark.sql("SELECT sum(region_expected_costs), sum(total_costs) FROM gold.view_discharge").first()
     assert benchmarked[0] == pytest.approx(float(benchmarked[1]))
 

@@ -26,6 +26,18 @@ resources:
             - id: 5a01c5d15c4a49e00000000000000006
               question:
                 - Which patients leave against medical advice most often?
+            - id: 5a01c5d15c4a49e00000000000000007
+              question:
+                - What does cost gap mean?
+            - id: 5a01c5d15c4a49e00000000000000008
+              question:
+                - What can I see on each page of the dashboard?
+            - id: 5a01c5d15c4a49e00000000000000009
+              question:
+                - Where does the money go after the hospital?
+            - id: 5a01c5d15c4a49e00000000000000010
+              question:
+                - Which data checks need attention?
         data_sources:
           metric_views:
             - identifier: ${var.catalog}.gold.metric_discharge
@@ -85,6 +97,38 @@ resources:
                 - column_name: action_owner
                   enable_format_assistance: true
                   enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_ai_driver
+              description:
+                - Groups of stays that changed total costs the most from the year before, found by the AI function ai_top_drivers. driver_level 1 is one group and driver_level 2 or more is a combination.
+            - identifier: ${var.catalog}.gold.report_ai_summary
+              description:
+                - Three sentences for every dashboard page, written by AI and separated by a vertical bar.
+              column_configs:
+                - column_name: page_name
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_care_path
+              description:
+                - Discharges and costs from the payer to the kind of care to where the patient goes, for every year and hospital.
+              column_configs:
+                - column_name: care_outcome
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: care_type
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: facility_name
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_county
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_service_area
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: payer_group
+                  enable_format_assistance: true
+                  enable_entity_matching: true
             - identifier: ${var.catalog}.gold.report_cost_driver
               description:
                 - The change in total costs from the year before, split into four drivers for every hospital. The drivers add up to the change.
@@ -99,6 +143,13 @@ resources:
                   enable_format_assistance: true
                   enable_entity_matching: true
                 - column_name: hospital_service_area
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_diagnosis
+              description:
+                - One row per year and diagnosis for the whole state, with stays, costs, deaths and the change from the year before.
+              column_configs:
+                - column_name: ccsr_diagnosis_description
                   enable_format_assistance: true
                   enable_entity_matching: true
             - identifier: ${var.catalog}.gold.report_facility
@@ -118,6 +169,123 @@ resources:
                   enable_format_assistance: true
                   enable_entity_matching: true
                 - column_name: largest_gap_service_line
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_guide
+              description:
+                - Explains the dashboard. guide_type is Page, Chart, Term, Data or Report. meaning says what it is and how_to_use says how to read it.
+              column_configs:
+                - column_name: guide_name
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: guide_type
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_high_cost
+              description:
+                - Stays and costs of the most expensive stays. costs_group splits all stays of the state into Top 1%, Next 4%, Next 15% and Other 80%.
+              column_configs:
+                - column_name: costs_group
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: facility_name
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_county
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_service_area
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_load
+              description:
+                - One row for every load of a source file, with the number of rows and the time.
+              column_configs:
+                - column_name: source_dataset_id
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_patient_group
+              description:
+                - Stays, days, deaths, emergency arrivals and newborns by age, gender, race or payer. Always filter one group_type.
+              column_configs:
+                - column_name: facility_name
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: group_name
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: group_type
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_county
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_service_area
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_patient_mix
+              description:
+                - Stays, days, costs and deaths by age, gender, severity and way of arrival, for every year and hospital.
+              column_configs:
+                - column_name: age_group
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: facility_name
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: gender
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_county
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_service_area
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: severity_of_illness
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_payer
+              description:
+                - Discharges, charges and costs by main payer, for every year and hospital.
+              column_configs:
+                - column_name: facility_name
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_county
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_service_area
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: payer_group
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_quality
+              description:
+                - The latest result of every data check.
+              column_configs:
+                - column_name: check_level
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: table_name
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_region
+              description:
+                - One row per region and year, compared with the state.
+              column_configs:
+                - column_name: hospital_service_area
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_scorecard
+              description:
+                - Ten measures for the whole state in every year, with the year before and a status.
+              column_configs:
+                - column_name: measure_name
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: measure_status
                   enable_format_assistance: true
                   enable_entity_matching: true
             - identifier: ${var.catalog}.gold.report_service_line
@@ -141,6 +309,13 @@ resources:
             - id: 5a02c5d15c4a49e00000000000000001
               content:
                 - "The reader is an executive. Answer in one or two plain sentences first, then show the numbers. Compare with the year before or with the regional average when you can.\n"
+                - "You are the guide to dashboard_discharge and its reports. The dashboard has six pages: Summary, Money, Hospitals, Services, Patients and Data trust.\n"
+                - "Use report_guide for questions about the dashboard, a page, a chart, a word, a measure, a report or the source data. Filter guide_type to Page, Chart, Term, Report or Data, and search guide_name and meaning with ILIKE.\n"
+                - "Use report_scorecard to say if the state is better or worse than the year before.\n"
+                - "Use report_care_path for the way from payer to care to where the patient goes. Use report_patient_mix for age, gender and severity. Use report_patient_group to compare groups of patients.\n"
+                - "Use report_quality for data checks and report_load for how recent the data is.\n"
+                - "report_ai_driver and report_ai_summary are written by AI. Say so when you use them, and prefer the other reports for exact numbers.\n"
+                - "When the data cannot answer a question, say so and say what is missing. Never guess a number.\n"
                 - "Use the latest year in the data when the user does not name a year.\n"
                 - "Each row of the source is one inpatient discharge, not one patient.\n"
                 - "Answer counts, averages and rates with metric_discharge and wrap every measure in measure().\n"
@@ -293,6 +468,156 @@ resources:
                     try_divide(discharge_count, sum(discharge_count) OVER ()) AS discharge_share_rate
                   FROM payer
                   ORDER BY discharge_count DESC
+            - id: 5a03c5d15c4a49e00000000000000010
+              question:
+                - What does cost gap mean?
+              sql:
+                - |-
+                  SELECT
+                    guide_name,
+                    meaning,
+                    how_to_use
+                  FROM ${var.catalog}.gold.report_guide
+                  WHERE guide_type = 'Term'
+                    AND guide_name ILIKE '%cost gap%'
+            - id: 5a03c5d15c4a49e00000000000000011
+              question:
+                - What can I see on each page of the dashboard?
+              sql:
+                - |-
+                  SELECT
+                    guide_name,
+                    meaning,
+                    how_to_use
+                  FROM ${var.catalog}.gold.report_guide
+                  WHERE guide_type = 'Page'
+            - id: 5a03c5d15c4a49e00000000000000012
+              question:
+                - What does the radar chart show?
+              sql:
+                - |-
+                  SELECT
+                    guide_name,
+                    meaning,
+                    how_to_use
+                  FROM ${var.catalog}.gold.report_guide
+                  WHERE guide_type = 'Chart'
+                    AND how_to_use ILIKE '%radar%'
+            - id: 5a03c5d15c4a49e00000000000000013
+              question:
+                - Where does the money go after the hospital?
+              sql:
+                - |-
+                  SELECT
+                    payer_group,
+                    care_type,
+                    care_outcome,
+                    sum(total_costs) AS total_costs,
+                    sum(discharge_count) AS discharge_count
+                  FROM ${var.catalog}.gold.report_care_path
+                  WHERE discharge_year = (SELECT max(discharge_year) FROM ${var.catalog}.gold.report_care_path)
+                  GROUP BY ALL
+                  ORDER BY total_costs DESC
+                  LIMIT 10
+            - id: 5a03c5d15c4a49e00000000000000014
+              question:
+                - Are we better or worse than last year?
+              sql:
+                - |-
+                  SELECT
+                    measure_name,
+                    measure_value,
+                    previous_value,
+                    change_rate,
+                    measure_status
+                  FROM ${var.catalog}.gold.report_scorecard
+                  WHERE discharge_year = (SELECT max(discharge_year) FROM ${var.catalog}.gold.report_scorecard)
+                  ORDER BY measure_order
+            - id: 5a03c5d15c4a49e00000000000000015
+              question:
+                - Which data checks need attention?
+              sql:
+                - |-
+                  SELECT
+                    table_name,
+                    check_name,
+                    check_level,
+                    failed_row_count
+                  FROM ${var.catalog}.gold.report_quality
+                  WHERE NOT is_passed
+                  ORDER BY check_level, failed_row_count DESC
+            - id: 5a03c5d15c4a49e00000000000000016
+              question:
+                - When was the data loaded?
+              sql:
+                - |-
+                  SELECT
+                    discharge_year,
+                    max(loaded_at) AS loaded_at,
+                    max(source_updated_at) AS source_updated_at
+                  FROM ${var.catalog}.gold.report_load
+                  GROUP BY ALL
+                  ORDER BY discharge_year
+            - id: 5a03c5d15c4a49e00000000000000017
+              question:
+                - Which groups of patients add the most costs?
+              sql:
+                - |-
+                  SELECT
+                    driver_name,
+                    costs_change,
+                    costs_growth_rate
+                  FROM ${var.catalog}.gold.report_ai_driver
+                  WHERE driver_level = 1
+                  ORDER BY costs_change DESC
+                  LIMIT 10
+            - id: 5a03c5d15c4a49e00000000000000018
+              question:
+                - What does the Money page tell me?
+              sql:
+                - |-
+                  SELECT summary
+                  FROM ${var.catalog}.gold.report_ai_summary
+                  WHERE page_name = 'Money'
+            - id: 5a03c5d15c4a49e00000000000000019
+              question:
+                - Which diagnoses cause the most deaths?
+              sql:
+                - |-
+                  SELECT
+                    ccsr_diagnosis_description,
+                    death_count,
+                    death_share_rate,
+                    mortality_rate
+                  FROM ${var.catalog}.gold.report_diagnosis
+                  WHERE discharge_year = (SELECT max(discharge_year) FROM ${var.catalog}.gold.report_diagnosis)
+                  ORDER BY death_count DESC
+                  LIMIT 10
+            - id: 5a03c5d15c4a49e00000000000000020
+              question:
+                - How many patients of 70 or older were very ill?
+              sql:
+                - |-
+                  SELECT
+                    sum(discharge_count) FILTER (WHERE is_severe) AS severe_count,
+                    sum(discharge_count) AS discharge_count,
+                    try_divide(sum(discharge_count) FILTER (WHERE is_severe), sum(discharge_count)) AS severe_rate
+                  FROM ${var.catalog}.gold.report_patient_mix
+                  WHERE discharge_year = (SELECT max(discharge_year) FROM ${var.catalog}.gold.report_patient_mix)
+                    AND age_group = '70 or Older'
+            - id: 5a03c5d15c4a49e00000000000000021
+              question:
+                - How much do the most expensive stays cost?
+              sql:
+                - |-
+                  SELECT
+                    costs_group,
+                    sum(discharge_count) AS discharge_count,
+                    sum(total_costs) AS total_costs
+                  FROM ${var.catalog}.gold.report_high_cost
+                  WHERE discharge_year = (SELECT max(discharge_year) FROM ${var.catalog}.gold.report_high_cost)
+                  GROUP BY ALL
+                  ORDER BY total_costs DESC
         benchmarks:
           questions:
             - id: 5a04c5d15c4a49e00000000000000001
@@ -395,3 +720,52 @@ resources:
                       WHERE discharge_year = 2024
                       ORDER BY costs_gap DESC
                       LIMIT 1
+            - id: 5a04c5d15c4a49e00000000000000009
+              question:
+                - What does stay index mean?
+              answer:
+                - format: SQL
+                  content:
+                    - |-
+                      SELECT
+                        meaning,
+                        how_to_use
+                      FROM ${var.catalog}.gold.report_guide
+                      WHERE guide_type = 'Term'
+                        AND guide_name = 'Stay index'
+            - id: 5a04c5d15c4a49e00000000000000010
+              question:
+                - How many critical data checks failed in the latest run?
+              answer:
+                - format: SQL
+                  content:
+                    - |-
+                      SELECT count(1) AS failed_check_count
+                      FROM ${var.catalog}.gold.report_quality
+                      WHERE check_level = 'critical'
+                        AND NOT is_passed
+            - id: 5a04c5d15c4a49e00000000000000011
+              question:
+                - How much did births paid by Medicaid cost in 2024?
+              answer:
+                - format: SQL
+                  content:
+                    - |-
+                      SELECT sum(total_costs) AS total_costs
+                      FROM ${var.catalog}.gold.report_care_path
+                      WHERE discharge_year = 2024
+                        AND payer_group = 'Medicaid'
+                        AND care_type = 'Births'
+            - id: 5a04c5d15c4a49e00000000000000012
+              question:
+                - Which page of the dashboard shows the county map?
+              answer:
+                - format: SQL
+                  content:
+                    - |-
+                      SELECT
+                        guide_name,
+                        how_to_use
+                      FROM ${var.catalog}.gold.report_guide
+                      WHERE guide_type = 'Chart'
+                        AND how_to_use ILIKE '%county map%'

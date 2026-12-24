@@ -266,3 +266,19 @@ CREATE TABLE IF NOT EXISTS gold.fact_discharge (
   CONSTRAINT fk_fact_discharge_payer_3 FOREIGN KEY (payer_3_key) REFERENCES gold.dim_payer (payer_key)
 )
 CLUSTER BY (discharge_year);
+
+CREATE TABLE IF NOT EXISTS gold.report_ai_driver (
+  discharge_year INT,
+  driver_level INT,
+  driver_name STRING,
+  previous_total_costs DOUBLE,
+  total_costs DOUBLE,
+  costs_change DOUBLE,
+  costs_growth_rate DOUBLE
+);
+
+CREATE TABLE IF NOT EXISTS gold.report_ai_summary (
+  page_name STRING,
+  summary STRING,
+  created_at TIMESTAMP
+);

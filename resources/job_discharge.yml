@@ -336,6 +336,36 @@ resources:
             parameters:
               catalog: ${var.catalog}
 
+        - task_key: report_care_path
+          depends_on:
+            - task_key: check_gold
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/report/report_care_path.sql
+            parameters:
+              catalog: ${var.catalog}
+
+        - task_key: report_patient_mix
+          depends_on:
+            - task_key: check_gold
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/report/report_patient_mix.sql
+            parameters:
+              catalog: ${var.catalog}
+
+        - task_key: report_guide
+          depends_on:
+            - task_key: setup_table
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/report/report_guide.sql
+            parameters:
+              catalog: ${var.catalog}
+
         - task_key: report_facility
           depends_on:
             - task_key: report_service_line
@@ -359,5 +389,37 @@ resources:
             warehouse_id: ${var.warehouse_id}
             file:
               path: ../src/report/report_action.sql
+            parameters:
+              catalog: ${var.catalog}
+
+        - task_key: check_ai
+          depends_on:
+            - task_key: report_action
+            - task_key: report_payer
+            - task_key: report_patient_group
+          condition_task:
+            op: EQUAL_TO
+            left: ${var.is_ai_enabled}
+            right: "true"
+
+        - task_key: report_ai_driver
+          depends_on:
+            - task_key: check_ai
+              outcome: "true"
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/report/report_ai_driver.sql
+            parameters:
+              catalog: ${var.catalog}
+
+        - task_key: report_ai_summary
+          depends_on:
+            - task_key: check_ai
+              outcome: "true"
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/report/report_ai_summary.sql
             parameters:
               catalog: ${var.catalog}

@@ -87,9 +87,19 @@ These are calculated in the reports, because they compare years or hospitals.
 | `costs_gap` | `report_service_line`, `report_facility` | Costs minus expected costs of a hospital and service, never below zero. Zero when the costs of the hospital are higher than its charges | Dollars above the regional average. The place to look first, not a promised saving |
 | `bed_gap_count` | The same | Days minus expected days, never below zero, divided by 365 | Beds that are filled every day because stays are longer than average |
 | `costs_gap_rank` | `report_facility` | Position by `costs_gap` in the year | 1 is the largest gap |
-| `costs_change` | `report_cost_driver` | See [how each report is calculated](doc_report.md#how-each-report-is-calculated) | Dollars that one reason added or removed since last year |
+| `costs_change` | `report_cost_driver`, `report_ai_driver` | See [how each report is calculated](doc_report.md#how-each-report-is-calculated) | Dollars that one reason or one group of patients added or removed since last year. The reasons add up, the groups overlap |
 | `change_rate` | `report_scorecard` | This year / last year - 1 | Null for the first year |
 | `average_costs_growth_rate`, `discharge_count_growth_rate` | `report_facility`, `report_region`, `report_diagnosis` | This year / last year - 1 | Null for the first year |
 | `discharge_share_rate`, `costs_share_rate`, `death_share_rate` | `report_diagnosis`, `report_region` | Part / total of the year | The weight of a diagnosis or region |
+
+The dashboard calculates a few more numbers from the report tables:
+
+| Measure | Chart | Formula | How to read it |
+|---|---|---|---|
+| Costs against the state | County map, heatmap of services | Costs / `state_expected_costs` | 1.20 means 20 percent more than the state average for the same cases |
+| Costs at the old price | How much of the growth is price? | Discharges x costs per discharge of the first year | The distance to the real costs is the effect of the price |
+| Running share of the gap | Pareto chart | Cost gaps added up from the largest hospital down / whole gap | How few hospitals hold most of the gap |
+| Trend | Where is the cost of one day heading? | A straight line through all years, one year longer than the data | Where the line would go if nothing changed. It is not a forecast |
+| Rank by costs | Bump chart | Position of a service by total costs in the year | 1 is the most expensive service |
 
 `costs_gap` and `bed_gap_count` measure the same problem in two ways, so do not add one to the other.

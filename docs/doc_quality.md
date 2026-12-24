@@ -68,10 +68,11 @@ The source API can add up its own rows. These totals were asked from the API on 
 | Landing | The real script against the real API, all four datasets | 8,561,184 rows, counts equal to the source |
 | Landing, second run | The same command again | All four datasets skipped |
 | Bronze to gold | The real scripts on all rows with open source Spark 4.2 and Delta 4.4 | All 41 critical checks passed |
-| Reports | All 12 on all rows | Every report returns rows. The four reasons in `report_cost_driver` add up to the change in total costs of every year |
+| Reports | All 17 on all rows, with local stand-ins for the two AI functions | Every report returns rows. `report_care_path` and `report_patient_mix` hold the same total costs as the fact. The four reasons in `report_cost_driver` add up to the change in total costs of every year |
 | Dashboard | Every query of every widget and filter on all rows | All return rows |
-| Genie | All 17 example and benchmark queries on all rows | All return rows |
-| Incremental load | `tests/test_pipeline.py` | 6 of 6 tests passed |
+| Custom charts | All 25 drawn with the same Vega-Lite library: light, dark, one region, a hospital with 11 stays, and no data at all | All are drawn without an error |
+| Genie | All 33 example and benchmark queries on all rows | All run without an error |
+| Incremental load and dashboard | `tests` | 10 of 10 tests passed |
 | Bundle | `databricks bundle validate` and `deploy` against the test server of the Databricks CLI | Job, dashboard and Genie created for dev and prod |
 
-The project has not been deployed to a real Databricks workspace yet. The first deployment is the first time that these run for real: the serverless environment, the SQL warehouse, the drawing of the dashboard, and the answers of Genie to free questions.
+The project has not been deployed to a real Databricks workspace yet. The first deployment is the first time that these run for real: the serverless environment, the SQL warehouse, the drawing of the dashboard, the AI texts, the AI ranking, and the answers of Genie to free questions.

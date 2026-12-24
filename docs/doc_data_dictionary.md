@@ -355,6 +355,7 @@ These columns mean the same in every report that has them:
 | `is_costs_reliable` | BOOLEAN | The charges of the hospital in the year are at least as high as its costs |
 | `costs_gap` | DOUBLE | Costs above expected costs, never below zero. Zero when `is_costs_reliable` is false |
 | `bed_gap_count` | DOUBLE | Days above expected days, never below zero, divided by 365 |
+| `state_expected_costs` | DOUBLE | Expected costs of the same cases at the state average. The heatmap and the county map use it to compare regions |
 
 ### report_facility
 
@@ -395,6 +396,51 @@ These columns mean the same in every report that has them:
 | `left_against_medical_advice_count` | BIGINT | Stays that ended against medical advice |
 | `weighed_newborn_count` | BIGINT | Stays with a known birth weight |
 | `low_birth_weight_count` | BIGINT | Of those, under 2,500 grams |
+
+### report_care_path
+
+| Column | Type | Rule |
+|---|---|---|
+| `payer_group` | STRING | Medicare, Medicaid, Commercial or Other payer |
+| `care_type` | STRING | Births, Mental health and addiction, Surgery or Medical care, see [reports](doc_report.md#how-each-report-is-calculated) |
+| `care_outcome` | STRING | Where the patient goes next, from `disposition_group`: Home, Home with nursing, Nursing home or rehab, Another hospital, Hospice or died, Left early or other |
+
+### report_patient_mix
+
+| Column | Type | Rule |
+|---|---|---|
+| `age_group`, `gender` | STRING | From `dim_patient_profile` |
+| `severity_of_illness` | STRING | From `dim_severity`: Minor, Moderate, Major or Extreme |
+| `is_emergency_department` | BOOLEAN | The stay started in the emergency department |
+| `is_severe` | BOOLEAN | Severity Major or Extreme |
+
+### report_guide
+
+| Column | Type | Rule |
+|---|---|---|
+| `guide_type` | STRING | Page, Term, Chart, Data or Report |
+| `guide_name` | STRING | Title of the page or chart, the word, or the name of the report |
+| `meaning` | STRING | What it is, in plain words |
+| `how_to_use` | STRING | How to read it, where to find it, or a question it answers |
+
+### report_ai_driver
+
+| Column | Type | Rule |
+|---|---|---|
+| `discharge_year` | INT | The latest year. It is compared with the year before |
+| `driver_level` | INT | 1 for one group, for example a payer. 2 or more for a combination, for example a payer in a region |
+| `driver_name` | STRING | The group in plain words, for example `Payer: Medicare` |
+| `previous_total_costs`, `total_costs` | DOUBLE | Costs of the group last year and this year |
+| `costs_change` | DOUBLE | The difference. Groups overlap, so do not add them up |
+| `costs_growth_rate` | DOUBLE | The change compared with last year, as given by `ai_top_drivers` |
+
+### report_ai_summary
+
+| Column | Type | Rule |
+|---|---|---|
+| `page_name` | STRING | Page of the dashboard |
+| `summary` | STRING | Three sentences, written by AI and separated by `\|` |
+| `created_at` | TIMESTAMP | When the text was written |
 
 ### report_quality and report_load
 
