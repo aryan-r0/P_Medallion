@@ -176,6 +176,16 @@ resources:
             parameters:
               catalog: ${var.catalog}
 
+        - task_key: dim_benchmark
+          depends_on:
+            - task_key: check_silver
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/gold/dim_benchmark.sql
+            parameters:
+              catalog: ${var.catalog}
+
         - task_key: fact_discharge
           depends_on:
             - task_key: dim_date
@@ -188,6 +198,7 @@ resources:
             - task_key: dim_drg
             - task_key: dim_severity
             - task_key: dim_payer
+            - task_key: dim_benchmark
           sql_task:
             warehouse_id: ${var.warehouse_id}
             file:
@@ -225,53 +236,13 @@ resources:
             parameters:
               catalog: ${var.catalog}
 
-        - task_key: report_county
+        - task_key: report_quality
           depends_on:
             - task_key: check_gold
           sql_task:
             warehouse_id: ${var.warehouse_id}
             file:
-              path: ../src/report/report_county.sql
-            parameters:
-              catalog: ${var.catalog}
-
-        - task_key: report_diagnosis
-          depends_on:
-            - task_key: check_gold
-          sql_task:
-            warehouse_id: ${var.warehouse_id}
-            file:
-              path: ../src/report/report_diagnosis.sql
-            parameters:
-              catalog: ${var.catalog}
-
-        - task_key: report_drg
-          depends_on:
-            - task_key: check_gold
-          sql_task:
-            warehouse_id: ${var.warehouse_id}
-            file:
-              path: ../src/report/report_drg.sql
-            parameters:
-              catalog: ${var.catalog}
-
-        - task_key: report_facility
-          depends_on:
-            - task_key: check_gold
-          sql_task:
-            warehouse_id: ${var.warehouse_id}
-            file:
-              path: ../src/report/report_facility.sql
-            parameters:
-              catalog: ${var.catalog}
-
-        - task_key: report_facility_benchmark
-          depends_on:
-            - task_key: check_gold
-          sql_task:
-            warehouse_id: ${var.warehouse_id}
-            file:
-              path: ../src/report/report_facility_benchmark.sql
+              path: ../src/report/report_quality.sql
             parameters:
               catalog: ${var.catalog}
 
@@ -285,23 +256,33 @@ resources:
             parameters:
               catalog: ${var.catalog}
 
-        - task_key: report_newborn
+        - task_key: report_scorecard
           depends_on:
             - task_key: check_gold
           sql_task:
             warehouse_id: ${var.warehouse_id}
             file:
-              path: ../src/report/report_newborn.sql
+              path: ../src/report/report_scorecard.sql
             parameters:
               catalog: ${var.catalog}
 
-        - task_key: report_patient_profile
+        - task_key: report_cost_driver
           depends_on:
             - task_key: check_gold
           sql_task:
             warehouse_id: ${var.warehouse_id}
             file:
-              path: ../src/report/report_patient_profile.sql
+              path: ../src/report/report_cost_driver.sql
+            parameters:
+              catalog: ${var.catalog}
+
+        - task_key: report_high_cost
+          depends_on:
+            - task_key: check_gold
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/report/report_high_cost.sql
             parameters:
               catalog: ${var.catalog}
 
@@ -315,32 +296,68 @@ resources:
             parameters:
               catalog: ${var.catalog}
 
-        - task_key: report_procedure
+        - task_key: report_service_line
           depends_on:
             - task_key: check_gold
           sql_task:
             warehouse_id: ${var.warehouse_id}
             file:
-              path: ../src/report/report_procedure.sql
+              path: ../src/report/report_service_line.sql
             parameters:
               catalog: ${var.catalog}
 
-        - task_key: report_quality
+        - task_key: report_region
           depends_on:
             - task_key: check_gold
           sql_task:
             warehouse_id: ${var.warehouse_id}
             file:
-              path: ../src/report/report_quality.sql
+              path: ../src/report/report_region.sql
             parameters:
               catalog: ${var.catalog}
 
-        - task_key: report_year
+        - task_key: report_diagnosis
           depends_on:
             - task_key: check_gold
           sql_task:
             warehouse_id: ${var.warehouse_id}
             file:
-              path: ../src/report/report_year.sql
+              path: ../src/report/report_diagnosis.sql
+            parameters:
+              catalog: ${var.catalog}
+
+        - task_key: report_patient_group
+          depends_on:
+            - task_key: check_gold
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/report/report_patient_group.sql
+            parameters:
+              catalog: ${var.catalog}
+
+        - task_key: report_facility
+          depends_on:
+            - task_key: report_service_line
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/report/report_facility.sql
+            parameters:
+              catalog: ${var.catalog}
+
+        - task_key: report_action
+          depends_on:
+            - task_key: report_quality
+            - task_key: report_scorecard
+            - task_key: report_cost_driver
+            - task_key: report_high_cost
+            - task_key: report_service_line
+            - task_key: report_diagnosis
+            - task_key: report_facility
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/report/report_action.sql
             parameters:
               catalog: ${var.catalog}

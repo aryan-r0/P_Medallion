@@ -186,8 +186,39 @@ One row per DRG and major diagnostic category, because 13 DRGs belong to more th
 | `drg_key` | BIGINT | Hash of both codes. Primary key |
 | `apr_drg_code`, `apr_mdc_code` | STRING | From silver |
 | `apr_drg_description`, `apr_mdc_description` | STRING | The label in the latest year |
+| `service_line` | STRING | A plain name for the major diagnostic category, see the table below |
 | `apr_medical_surgical` | STRING | The value in the latest year |
 | `is_surgical` | BOOLEAN | Value is `Surgical` |
+
+| `service_line` | `apr_mdc_code` |
+|---|---|
+| Transplants | 00 |
+| Brain and nerves | 01 |
+| Eyes | 02 |
+| Ear, nose and throat | 03 |
+| Lungs and breathing | 04 |
+| Heart and circulation | 05 |
+| Digestive system | 06 |
+| Liver and pancreas | 07 |
+| Bones and joints | 08 |
+| Skin and breast | 09 |
+| Diabetes and metabolism | 10 |
+| Kidneys and urinary tract | 11 |
+| Male reproductive system | 12 |
+| Female reproductive system | 13 |
+| Pregnancy and childbirth | 14 |
+| Newborns | 15 |
+| Blood and immune system | 16 |
+| Blood cancers and chemotherapy | 17 |
+| Severe infections | 18 |
+| Mental health | 19 |
+| Alcohol and drug use | 20 |
+| Injuries and poisoning | 21 |
+| Burns | 22 |
+| Rehabilitation and aftercare | 23 |
+| HIV | 24 |
+| Major trauma | 25 |
+| Other | Any code published later |
 
 ### dim_severity
 
@@ -220,6 +251,20 @@ One row per payer. The fact joins to it three times, for the primary, secondary 
 | Not Applicable | Not Applicable |
 | Other | Miscellaneous/Other, and any value published later |
 
+### dim_benchmark
+
+One row per discharge year, region, DRG, major diagnostic category, severity of illness and risk of mortality. It holds what a stay of this kind normally needs. How it is used is in [measures](doc_measure.md#expected-values).
+
+| Column | Type | Rule |
+|---|---|---|
+| `benchmark_key` | BIGINT | Hash of the six columns below. Primary key |
+| `discharge_year` | INT | From silver |
+| `hospital_service_area`, `apr_drg_code`, `apr_mdc_code`, `apr_severity_of_illness_code`, `apr_risk_of_mortality` | STRING | From silver |
+| `region_expected_length_of_stay` | DOUBLE | Average days of these stays in the region |
+| `region_expected_costs` | DOUBLE | Average costs of these stays in the region |
+| `region_expected_mortality` | DOUBLE | Share of these stays that ended in death in the region |
+| `state_expected_length_of_stay`, `state_expected_costs`, `state_expected_mortality` | DOUBLE | The same for the whole state |
+
 ### fact_discharge
 
 One row per discharge.
@@ -232,6 +277,7 @@ One row per discharge.
 | `admission_date_key`, `discharge_date_key` | INT | Join to `dim_date` |
 | `facility_key`, `patient_profile_key`, `admission_type_key`, `disposition_key`, `diagnosis_key`, `procedure_key`, `drg_key`, `severity_key` | BIGINT | Join to the dimension with the same name |
 | `payer_1_key`, `payer_2_key`, `payer_3_key` | BIGINT | Join to `dim_payer` |
+| `benchmark_key` | BIGINT | Joins to `dim_benchmark` |
 | `length_of_stay` | INT | Days |
 | `is_length_of_stay_capped` | BOOLEAN | The real stay was 120 days or longer |
 | `birth_weight` | INT | Grams, null when it is not a newborn |
@@ -240,7 +286,119 @@ One row per discharge.
 
 ### view_discharge
 
-The fact joined to all ten dimensions, one row per discharge. The metric view and the dashboard read it. It adds no rule of its own.
+The fact joined to all eleven dimensions, one row per discharge. The metric view and the reports read it. It adds no rule of its own.
+
+## Report columns
+
+These columns mean the same in every report that has them:
+
+| Column | Type | Rule |
+|---|---|---|
+| `discharge_year` | INT | The published year |
+| `hospital_service_area`, `hospital_county`, `permanent_facility_id`, `facility_name` | STRING | The hospital, from `dim_facility` |
+| `discharge_count` | BIGINT | Number of stays |
+| `patient_day_count` | BIGINT | Sum of `length_of_stay` |
+| `total_charges`, `total_costs` | DECIMAL | Sums in US dollars |
+| `average_costs`, `average_costs_per_day`, `average_length_of_stay`, `mortality_rate`, `charge_to_cost_ratio` | DECIMAL or DOUBLE | As in [measures](doc_measure.md) |
+| `death_count` | BIGINT | Stays that ended in death |
+| `expected_patient_day_count`, `expected_costs`, `expected_death_count` | DOUBLE | Sums of the expected values of the region |
+| `costs_index`, `length_of_stay_index`, `mortality_index` | DOUBLE | Real / expected. Against the region in `report_facility`, against the state in `report_region` |
+
+### report_scorecard
+
+| Column | Type | Rule |
+|---|---|---|
+| `measure_order` | INT | Position on the dashboard |
+| `perspective` | STRING | Growth, Finance, Operations or Quality |
+| `measure_name` | STRING | Name in plain words |
+| `measure_unit` | STRING | How to show the value: `count`, `billion`, `dollar`, `days` or `percent` |
+| `better_direction` | STRING | `lower`, `higher` or `neutral` |
+| `measure_value`, `previous_value` | DOUBLE | This year and the year before |
+| `change_rate` | DOUBLE | This year / last year - 1 |
+| `measure_status` | STRING | First year, Stable, Better, Worse, Higher or Lower |
+
+### report_action
+
+| Column | Type | Rule |
+|---|---|---|
+| `action_order` | INT | Position on the dashboard |
+| `action_owner` | STRING | CEO, CFO, COO, CMO or CTO |
+| `finding` | STRING | What the data shows |
+| `next_step` | STRING | What to do first |
+| `action_size` | STRING | What is at stake, with its unit |
+
+### report_cost_driver
+
+| Column | Type | Rule |
+|---|---|---|
+| `cost_driver` | STRING | Number of stays, Type of cases, Length of stay or Cost per day |
+| `costs_change` | DOUBLE | Dollars added or removed since the year before. The first year has no rows |
+
+### report_high_cost
+
+| Column | Type | Rule |
+|---|---|---|
+| `costs_group` | STRING | Top 1%, Next 4%, Next 15% or Other 80% of all stays of the state in the year, by costs |
+
+### report_payer
+
+| Column | Type | Rule |
+|---|---|---|
+| `payer_group` | STRING | Group of the primary payer |
+
+### report_service_line
+
+| Column | Type | Rule |
+|---|---|---|
+| `service_line` | STRING | From `dim_drg` |
+| `left_against_medical_advice_count` | BIGINT | Stays that ended against medical advice |
+| `is_costs_reliable` | BOOLEAN | The charges of the hospital in the year are at least as high as its costs |
+| `costs_gap` | DOUBLE | Costs above expected costs, never below zero. Zero when `is_costs_reliable` is false |
+| `bed_gap_count` | DOUBLE | Days above expected days, never below zero, divided by 365 |
+
+### report_facility
+
+| Column | Type | Rule |
+|---|---|---|
+| `is_costs_reliable` | BOOLEAN | As above |
+| `costs_gap`, `bed_gap_count` | DOUBLE | Sums over the services of the hospital |
+| `costs_gap_rank` | INT | 1 is the largest gap of the year |
+| `largest_gap_service_line` | STRING | The service with the largest `costs_gap` |
+| `average_costs_growth_rate` | DECIMAL | Change of `average_costs` since the year before |
+| `is_mortality_high` | BOOLEAN | At least 1,000 discharges, mortality index of 1.25 or more, and deaths above expected by more than three times the square root of expected |
+| `mortality_high_year_count` | BIGINT | Years in which `is_mortality_high` is true |
+| `focus_area` | STRING | The first thing to work on, see [reports](doc_report.md#how-each-report-is-calculated) |
+
+### report_region
+
+| Column | Type | Rule |
+|---|---|---|
+| `facility_count` | BIGINT | Hospitals in the region |
+| `costs_share_rate` | DECIMAL | Share of all costs of the year |
+| `discharge_count_growth_rate`, `average_costs_growth_rate` | DOUBLE or DECIMAL | Change since the year before |
+
+### report_diagnosis
+
+| Column | Type | Rule |
+|---|---|---|
+| `ccsr_diagnosis_code`, `ccsr_diagnosis_description` | STRING | From `dim_diagnosis` |
+| `discharge_share_rate`, `costs_share_rate`, `death_share_rate` | DOUBLE or DECIMAL | Share of all stays, costs and deaths of the year |
+| `discharge_count_change`, `discharge_count_growth_rate` | BIGINT, DOUBLE | Change since the year before, as a number and as a rate |
+
+### report_patient_group
+
+| Column | Type | Rule |
+|---|---|---|
+| `group_type` | STRING | Age, Gender, Race or Payer. Every stay is counted once in each, so choose one type before adding up |
+| `group_name` | STRING | The group, for example `Medicaid` |
+| `emergency_department_count` | BIGINT | Stays that came through the emergency department |
+| `left_against_medical_advice_count` | BIGINT | Stays that ended against medical advice |
+| `weighed_newborn_count` | BIGINT | Stays with a known birth weight |
+| `low_birth_weight_count` | BIGINT | Of those, under 2,500 grams |
+
+### report_quality and report_load
+
+`report_quality` has the columns of [log_quality](#log_quality) for the latest run. `report_load` has the columns of [log_load](#log_load) and the `discharge_year` of the file.
 
 ## Audit columns
 

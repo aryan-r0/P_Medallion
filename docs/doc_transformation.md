@@ -100,10 +100,19 @@ There is no other filter. Silver has exactly as many rows as bronze.
 | `dim_disposition` | Adds `disposition_group` and `is_expired` |
 | `dim_payer` | Adds `payer_group` |
 | `dim_severity` | Adds `is_severe` |
-| `dim_drg` | Adds `is_surgical` |
+| `dim_drg` | Adds `is_surgical`, and `service_line`, a plain name for the major diagnostic category |
+| `dim_benchmark` | Calculates the expected length of stay, costs and mortality of every kind of case, in its region and in the state |
 | `dim_admission_type` | Adds `is_emergency_department` |
 | `dim_patient_profile` | Adds `age_group_minimum` and `age_group_maximum` |
 | `fact_discharge` | Reads only silver rows written after the last fact load. Rows marked as deleted are removed |
+
+The filters of the reports are:
+
+| Report | Filter | Reason |
+|---|---|---|
+| `report_facility`, `report_region` | Rows without a hospital are left out | 21,232 stays have no hospital, so they cannot be compared |
+| `report_service_line` | Hospitals whose costs are higher than their charges get a `costs_gap` of zero | Their costs look wrong. BronxCare alone would add $619 million in 2024 |
+| `report_action` | Only the latest year | A decision is about now |
 
 The grouping lists are in the [data dictionary](doc_data_dictionary.md#gold-columns).
 
@@ -112,7 +121,7 @@ The grouping lists are in the [data dictionary](doc_data_dictionary.md#gold-colu
 | Finding | Rows | Decision |
 |---|---|---|
 | Rows whose published values are identical to another row | 16,037 | Kept. Each has its own row id, and two healthy newborns in the same hospital and year can easily look the same once dates and names are removed |
-| Costs above charges | 117,787 | Kept and counted by a warning. Hospitals do sometimes bill less than the estimated cost |
+| Costs above charges | 117,787 | Kept and counted by a warning. Hospitals do sometimes bill less than the estimated cost. When it is true for a whole hospital and year, `report_facility` shows `Check cost data` |
 | Newborn admission with an age group above `0-17` | 188 | Kept and counted by a warning. Most likely a coding error at the hospital, and the correct side of it is unknown |
 | Charges or costs of zero | 3 | Kept |
 | Ethnicity `Unknown` | 1,012,683 | Kept as its own category. Its share grows every year, which matters when ethnicity is compared over time |

@@ -86,6 +86,9 @@ The four files take about 0.9 GB. Keep the `landing` folder. It holds the waterm
 | Change a cleaning rule | `src/silver/clean_discharge.sql`, then [run again from bronze](doc_incremental_load.md#run-everything-again-from-bronze) |
 | Change a group of payers or dispositions | `src/gold/dim_payer.sql` or `src/gold/dim_disposition.sql` |
 | Add or change a measure | `src/gold/metric_discharge.yml` |
+| Change the rule for a focus area | The last `CASE` in `src/report/report_facility.sql` |
+| Change a decision or its next step | `src/report/report_action.sql` |
+| Rename a service | `service_line` in `src/gold/dim_drg.sql` |
 | Use a Socrata app token for a higher API limit | Add `session.headers["X-App-Token"] = "..."` in `create_session` in `src/landing/land_discharge.py`, and read the token from a Databricks secret. The API works without one |
 | Add a report | One file in `src/report` and one task in `resources/job_discharge.yml` |
 | Add a column to a table that exists | `ALTER TABLE ... ADD COLUMN`, then the setup, silver or gold file |
@@ -100,6 +103,20 @@ The four files take about 0.9 GB. Keep the `landing` folder. It holds the waterm
 | `CAST_INVALID_INPUT` in `clean_discharge` | The publisher sent a value in a new format | Add a rule for it in `src/silver/clean_discharge.sql` |
 | `Metastore storage root URL does not exist` in `setup_catalog` | The workspace has no default storage | Create the catalog once in Catalog Explorer with a storage location, then run the job again |
 | `429 Too Many Requests` | The public API limits anonymous callers | Nothing. The script waits and tries again |
+
+## Coming from the first version of this project
+
+The gold tables have new columns and most reports changed. Bronze and silver are the same. Remove gold once, and the next run builds it again from silver:
+
+```sql
+DROP SCHEMA sparcs_dev.gold CASCADE;
+```
+
+```bash
+databricks bundle deploy --select jobs.job_discharge
+databricks bundle run job_discharge
+databricks bundle deploy
+```
 
 ## Undo everything
 
@@ -125,6 +142,7 @@ pytest tests
 | Test | Proves |
 |---|---|
 | `test_first_load_cleans_and_models_every_row` | Full load, cleaning rules, no column lost, star schema filled |
+| `test_reports_explain_the_change_in_costs_and_list_actions` | The reasons add up to the change in costs, expected values add up to real ones, and every decision is filled |
 | `test_rerun_without_source_change_loads_nothing` | A second run changes nothing |
 | `test_updates_and_inserts_load_incrementally` | Only changed and new rows are downloaded, and a new source column is accepted |
 | `test_deleted_source_row_leaves_gold_and_stays_in_bronze` | A withdrawn row leaves the reports and stays traceable |

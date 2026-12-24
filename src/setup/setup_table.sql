@@ -186,6 +186,7 @@ CREATE TABLE IF NOT EXISTS gold.dim_drg (
   apr_drg_description STRING,
   apr_mdc_code STRING,
   apr_mdc_description STRING,
+  service_line STRING,
   apr_medical_surgical STRING,
   is_surgical BOOLEAN,
   CONSTRAINT pk_dim_drg PRIMARY KEY (drg_key) RELY
@@ -198,6 +199,23 @@ CREATE TABLE IF NOT EXISTS gold.dim_severity (
   apr_risk_of_mortality STRING,
   is_severe BOOLEAN,
   CONSTRAINT pk_dim_severity PRIMARY KEY (severity_key) RELY
+);
+
+CREATE TABLE IF NOT EXISTS gold.dim_benchmark (
+  benchmark_key BIGINT NOT NULL,
+  discharge_year INT,
+  hospital_service_area STRING,
+  apr_drg_code STRING,
+  apr_mdc_code STRING,
+  apr_severity_of_illness_code STRING,
+  apr_risk_of_mortality STRING,
+  region_expected_length_of_stay DOUBLE,
+  region_expected_costs DOUBLE,
+  region_expected_mortality DOUBLE,
+  state_expected_length_of_stay DOUBLE,
+  state_expected_costs DOUBLE,
+  state_expected_mortality DOUBLE,
+  CONSTRAINT pk_dim_benchmark PRIMARY KEY (benchmark_key) RELY
 );
 
 CREATE TABLE IF NOT EXISTS gold.dim_payer (
@@ -221,6 +239,7 @@ CREATE TABLE IF NOT EXISTS gold.fact_discharge (
   procedure_key BIGINT,
   drg_key BIGINT,
   severity_key BIGINT,
+  benchmark_key BIGINT,
   payer_1_key BIGINT,
   payer_2_key BIGINT,
   payer_3_key BIGINT,
@@ -241,6 +260,7 @@ CREATE TABLE IF NOT EXISTS gold.fact_discharge (
   CONSTRAINT fk_fact_discharge_procedure FOREIGN KEY (procedure_key) REFERENCES gold.dim_procedure (procedure_key),
   CONSTRAINT fk_fact_discharge_drg FOREIGN KEY (drg_key) REFERENCES gold.dim_drg (drg_key),
   CONSTRAINT fk_fact_discharge_severity FOREIGN KEY (severity_key) REFERENCES gold.dim_severity (severity_key),
+  CONSTRAINT fk_fact_discharge_benchmark FOREIGN KEY (benchmark_key) REFERENCES gold.dim_benchmark (benchmark_key),
   CONSTRAINT fk_fact_discharge_payer_1 FOREIGN KEY (payer_1_key) REFERENCES gold.dim_payer (payer_key),
   CONSTRAINT fk_fact_discharge_payer_2 FOREIGN KEY (payer_2_key) REFERENCES gold.dim_payer (payer_key),
   CONSTRAINT fk_fact_discharge_payer_3 FOREIGN KEY (payer_3_key) REFERENCES gold.dim_payer (payer_key)

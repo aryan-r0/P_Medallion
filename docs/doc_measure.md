@@ -1,6 +1,6 @@
 # Measures
 
-All measures are defined once, in `src/gold/metric_discharge.yml`, on top of `gold.view_discharge`. The nine metric reports and the Genie agent read them with `measure(...)`. Changing a formula in that file changes it everywhere at the next run.
+The measures are defined in `src/gold/metric_discharge.yml`, on top of `gold.view_discharge`. The state reports and the Genie agent read them with `measure(...)`. The hospital reports hold the sums behind the same formulas, so they can be added up for any region or hospital. Changing a formula in that file changes it in the state reports and in Genie at the next run.
 
 ```sql
 SELECT
@@ -44,6 +44,7 @@ Charges and costs are not payments. The files do not say what an insurer or a pa
 
 | Measure | Formula | How to read it |
 |---|---|---|
+| `death_count` | Disposition `Expired` | Deaths in hospital |
 | `mortality_rate` | Disposition `Expired` / all stays | Deaths in hospital. Deaths after discharge are not in the data |
 | `severe_rate` | Severity Major or Extreme / all stays | How sick the patients are |
 | `emergency_department_rate` | Emergency department indicator `Y` / all stays | Share that came through the emergency department |
@@ -55,24 +56,40 @@ Charges and costs are not payments. The files do not say what an insurer or a pa
 
 Every rate is stored as a fraction between 0 and 1 and shown as a percentage.
 
-## Hospital indexes
+## Expected values
 
-`gold.report_facility_benchmark` compares hospitals fairly. A hospital that treats sicker patients should have longer and more expensive stays, so its raw average says little.
+A hospital that treats sicker patients should have longer and more expensive stays, so its raw average says little. `gold.dim_benchmark` makes the comparison fair.
 
-1. For each year, DRG and severity of illness with risk of mortality, take the state average. That is the expected value of one stay.
-2. Give every stay of a hospital its expected value.
-3. Divide what happened by what was expected.
+1. Take all stays with the same year, region, DRG, major diagnostic category, severity of illness and risk of mortality. Their average is the expected value of such a stay in the region.
+2. Do the same without the region. That is the expected value in the state.
+3. Give every stay its expected length, costs and risk of dying.
+4. Divide what happened by what was expected.
 
-| Measure | Formula |
-|---|---|
-| `length_of_stay_index` | Days of the hospital / expected days |
-| `costs_index` | Costs of the hospital / expected costs |
-| `mortality_index` | Deaths in the hospital / expected deaths |
+| Measure | Formula | Use it for |
+|---|---|---|
+| `region_costs_index` | Costs / expected costs in the region | Hospitals, services and groups of patients |
+| `region_length_of_stay_index` | Days / expected days in the region | The same |
+| `region_mortality_index` | Deaths / expected deaths in the region | The same |
+| `state_costs_index` | Costs / expected costs in the state | Regions |
+| `state_length_of_stay_index` | Days / expected days in the state | The same |
+| `state_mortality_index` | Deaths / expected deaths in the state | The same |
 
-An index of 1.00 is the state average for the same mix of patients, and 1.20 is 20 percent above it. An index is a reason to look closer. It does not adjust for age, income, transfers or how carefully a hospital records severity, and it is unstable for a hospital with few stays, so the dashboard only lists hospitals with 1,000 or more discharges in the year.
+1.00 is the average for the same cases, and 1.20 is 20 percent above it. Hospitals are compared inside their region, because wages and rents differ a lot between New York City and the rest of the state.
 
-## Growth measures
+An index is a reason to look closer. It does not know about teaching, research, transfers, income or how carefully a hospital records severity, and it is unstable for a hospital with few stays. In `report_facility` and `report_region` the same three measures are called `costs_index`, `length_of_stay_index` and `mortality_index`.
 
-`gold.report_year` adds `discharge_count_growth_rate`, `total_costs_growth_rate` and `average_costs_growth_rate`. Each is this year divided by last year, minus one. They are null for the first year.
+## Report measures
 
-`gold.report_payer` adds `discharge_share_rate`, the share of a payer in all discharges of the year.
+These are calculated in the reports, because they compare years or hospitals.
+
+| Measure | Report | Formula | How to read it |
+|---|---|---|---|
+| `costs_gap` | `report_service_line`, `report_facility` | Costs minus expected costs of a hospital and service, never below zero. Zero when the costs of the hospital are higher than its charges | Dollars above the regional average. The place to look first, not a promised saving |
+| `bed_gap_count` | The same | Days minus expected days, never below zero, divided by 365 | Beds that are filled every day because stays are longer than average |
+| `costs_gap_rank` | `report_facility` | Position by `costs_gap` in the year | 1 is the largest gap |
+| `costs_change` | `report_cost_driver` | See [how each report is calculated](doc_report.md#how-each-report-is-calculated) | Dollars that one reason added or removed since last year |
+| `change_rate` | `report_scorecard` | This year / last year - 1 | Null for the first year |
+| `average_costs_growth_rate`, `discharge_count_growth_rate` | `report_facility`, `report_region`, `report_diagnosis` | This year / last year - 1 | Null for the first year |
+| `discharge_share_rate`, `costs_share_rate`, `death_share_rate` | `report_diagnosis`, `report_region` | Part / total of the year | The weight of a diagnosis or region |
+
+`costs_gap` and `bed_gap_count` measure the same problem in two ways, so do not add one to the other.

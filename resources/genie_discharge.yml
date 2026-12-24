@@ -2,7 +2,7 @@ resources:
   genie_spaces:
     genie_discharge:
       title: genie_discharge
-      description: Ask questions about New York inpatient discharges from 2021 to 2024
+      description: Ask why costs change, which hospitals stand out and where to act first
       warehouse_id: ${var.warehouse_id}
       serialized_space:
         version: 2
@@ -10,22 +10,22 @@ resources:
           sample_questions:
             - id: 5a01c5d15c4a49e00000000000000001
               question:
-                - How many discharges were there each year and what did they cost?
+                - What needs a decision this year?
             - id: 5a01c5d15c4a49e00000000000000002
               question:
-                - Which 10 diagnoses had the most discharges in 2024?
+                - Why did total costs change this year?
             - id: 5a01c5d15c4a49e00000000000000003
               question:
-                - Which large hospitals have the lowest costs index in 2024?
+                - Which hospitals have the largest cost gap, and where should they start?
             - id: 5a01c5d15c4a49e00000000000000004
               question:
-                - How does average length of stay differ between hospital service areas?
+                - Which services use the most beds with long stays?
             - id: 5a01c5d15c4a49e00000000000000005
               question:
-                - What share of discharges does each primary payer group cover?
+                - How does my hospital compare with its region?
             - id: 5a01c5d15c4a49e00000000000000006
               question:
-                - How did the emergency department rate change between 2021 and 2024?
+                - Which patients leave against medical advice most often?
         data_sources:
           metric_views:
             - identifier: ${var.catalog}.gold.metric_discharge
@@ -71,13 +71,58 @@ resources:
                 - column_name: race
                   enable_format_assistance: true
                   enable_entity_matching: true
+                - column_name: service_line
+                  enable_format_assistance: true
+                  enable_entity_matching: true
                 - column_name: type_of_admission
                   enable_format_assistance: true
                   enable_entity_matching: true
           tables:
-            - identifier: ${var.catalog}.gold.report_facility_benchmark
+            - identifier: ${var.catalog}.gold.report_action
               description:
-                - One row per hospital and year that compares length of stay, costs and mortality with the state average for the same DRG, severity and mortality risk.
+                - The decisions for the latest year. Each row has an owner, a finding, a next step and a size.
+              column_configs:
+                - column_name: action_owner
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_cost_driver
+              description:
+                - The change in total costs from the year before, split into four drivers for every hospital. The drivers add up to the change.
+              column_configs:
+                - column_name: cost_driver
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: facility_name
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_county
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_service_area
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_facility
+              description:
+                - One row per hospital and year. It compares costs, stays and deaths with the regional average for the same cases and names the focus area.
+              column_configs:
+                - column_name: facility_name
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: focus_area
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_county
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: hospital_service_area
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: largest_gap_service_line
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+            - identifier: ${var.catalog}.gold.report_service_line
+              description:
+                - One row per year, hospital and service line, with the cost gap and the beds used by longer stays.
               column_configs:
                 - column_name: facility_name
                   enable_format_assistance: true
@@ -88,15 +133,28 @@ resources:
                 - column_name: hospital_service_area
                   enable_format_assistance: true
                   enable_entity_matching: true
+                - column_name: service_line
+                  enable_format_assistance: true
+                  enable_entity_matching: true
         instructions:
           text_instructions:
             - id: 5a02c5d15c4a49e00000000000000001
               content:
+                - "The reader is an executive. Answer in one or two plain sentences first, then show the numbers. Compare with the year before or with the regional average when you can.\n"
+                - "Use the latest year in the data when the user does not name a year.\n"
                 - "Each row of the source is one inpatient discharge, not one patient.\n"
                 - "Answer counts, averages and rates with metric_discharge and wrap every measure in measure().\n"
-                - "Use report_facility_benchmark when the question compares hospitals fairly, asks for an index or asks for expected values. An index above 1 is higher than expected and an index below 1 is lower than expected.\n"
+                - "Use report_action for questions about decisions, priorities or next steps.\n"
+                - "Use report_cost_driver for questions about why total costs changed. Sum costs_change.\n"
+                - "Use report_facility when the question compares hospitals. Use report_service_line when it compares services.\n"
+                - "costs_index, length_of_stay_index and mortality_index compare a hospital with its own region for the same diagnosis group, severity and risk of mortality. 1 is average, 1.2 is 20 percent more.\n"
+                - "In metric_discharge, measures that start with region_ compare with the region and measures that start with state_ compare with the state. Use state_ measures to compare regions.\n"
+                - "costs_gap is the amount above the regional average. It shows where to look first. Never call it a guaranteed saving. bed_gap_count is the number of beds used every day by stays longer than the regional average. Do not add the two together.\n"
+                - "A high mortality_index is a reason to review cases. It can come from hospitals that care for dying patients. Never call it proof of bad care.\n"
+                - "Leave out hospitals where focus_area is Too small to judge or Check cost data when you rank indexes.\n"
                 - "Charges are the amounts billed. Costs are the estimated costs of care. When the user says cost or spend, use costs. When the user says bill or charge, use charges.\n"
                 - "All rates are stored as fractions between 0 and 1. Show them as percentages.\n"
+                - "Costs are not adjusted for inflation.\n"
                 - "The patient_id, discharge_id, admission_date and discharge_date columns are synthetic. Refuse questions about readmissions, repeat patients, months, seasons or weekdays and explain that the public files only publish the discharge year.\n"
                 - "Length of stay is capped at 120 days in the source, so averages for very long stays are slightly low.\n"
                 - "Rows where the hospital is Redacted for Confidentiality have no hospital, county or area. Exclude them when ranking hospitals, counties or areas.\n"
@@ -105,6 +163,91 @@ resources:
           example_question_sqls:
             - id: 5a03c5d15c4a49e00000000000000001
               question:
+                - What needs a decision this year?
+              sql:
+                - |-
+                  SELECT
+                    action_owner,
+                    finding,
+                    next_step,
+                    action_size
+                  FROM ${var.catalog}.gold.report_action
+                  ORDER BY action_order
+            - id: 5a03c5d15c4a49e00000000000000002
+              question:
+                - Why did total costs change this year?
+              sql:
+                - |-
+                  SELECT
+                    cost_driver,
+                    sum(costs_change) AS costs_change
+                  FROM ${var.catalog}.gold.report_cost_driver
+                  WHERE discharge_year = (SELECT max(discharge_year) FROM ${var.catalog}.gold.report_cost_driver)
+                  GROUP BY ALL
+                  ORDER BY costs_change DESC
+            - id: 5a03c5d15c4a49e00000000000000003
+              question:
+                - Which hospitals have the largest cost gap, and where should they start?
+              sql:
+                - |-
+                  SELECT
+                    facility_name,
+                    hospital_service_area,
+                    costs_gap,
+                    costs_index,
+                    length_of_stay_index,
+                    focus_area,
+                    largest_gap_service_line
+                  FROM ${var.catalog}.gold.report_facility
+                  WHERE discharge_year = (SELECT max(discharge_year) FROM ${var.catalog}.gold.report_facility)
+                  ORDER BY costs_gap DESC
+                  LIMIT 10
+            - id: 5a03c5d15c4a49e00000000000000004
+              question:
+                - Which services use the most beds with long stays?
+              sql:
+                - |-
+                  SELECT
+                    service_line,
+                    sum(bed_gap_count) AS bed_gap_count,
+                    sum(costs_gap) AS costs_gap
+                  FROM ${var.catalog}.gold.report_service_line
+                  WHERE discharge_year = (SELECT max(discharge_year) FROM ${var.catalog}.gold.report_service_line)
+                  GROUP BY ALL
+                  ORDER BY bed_gap_count DESC
+                  LIMIT 10
+            - id: 5a03c5d15c4a49e00000000000000005
+              question:
+                - How does Strong Memorial Hospital compare with its region?
+              sql:
+                - |-
+                  SELECT
+                    discharge_year,
+                    discharge_count,
+                    average_costs,
+                    costs_index,
+                    length_of_stay_index,
+                    mortality_index,
+                    costs_gap,
+                    focus_area
+                  FROM ${var.catalog}.gold.report_facility
+                  WHERE facility_name = 'STRONG MEMORIAL HOSPITAL'
+                  ORDER BY discharge_year
+            - id: 5a03c5d15c4a49e00000000000000006
+              question:
+                - Which patients leave against medical advice most often?
+              sql:
+                - |-
+                  SELECT
+                    payer_group_1,
+                    measure(left_against_medical_advice_rate) AS left_against_medical_advice_rate,
+                    measure(discharge_count) AS discharge_count
+                  FROM ${var.catalog}.gold.metric_discharge
+                  WHERE discharge_year = (SELECT max(discharge_year) FROM ${var.catalog}.gold.report_facility)
+                  GROUP BY ALL
+                  ORDER BY left_against_medical_advice_rate DESC
+            - id: 5a03c5d15c4a49e00000000000000007
+              question:
                 - How many discharges were there each year and what did they cost?
               sql:
                 - |-
@@ -112,37 +255,27 @@ resources:
                     discharge_year,
                     measure(discharge_count) AS discharge_count,
                     measure(total_costs) AS total_costs,
-                    measure(average_costs) AS average_costs
+                    measure(average_costs) AS average_costs,
+                    measure(average_costs_per_day) AS average_costs_per_day
                   FROM ${var.catalog}.gold.metric_discharge
                   GROUP BY ALL
                   ORDER BY discharge_year
-            - id: 5a03c5d15c4a49e00000000000000002
+            - id: 5a03c5d15c4a49e00000000000000008
               question:
-                - Which 10 diagnoses had the most discharges in 2024?
+                - Which regions cost more than the state average for the same cases?
               sql:
                 - |-
                   SELECT
-                    ccsr_diagnosis_description,
-                    measure(discharge_count) AS discharge_count,
-                    measure(average_length_of_stay) AS average_length_of_stay
+                    hospital_service_area,
+                    measure(state_costs_index) AS state_costs_index,
+                    measure(state_length_of_stay_index) AS state_length_of_stay_index,
+                    measure(average_costs) AS average_costs
                   FROM ${var.catalog}.gold.metric_discharge
-                  WHERE discharge_year = 2024
+                  WHERE discharge_year = (SELECT max(discharge_year) FROM ${var.catalog}.gold.report_facility)
+                    AND hospital_service_area <> 'Redacted for Confidentiality'
                   GROUP BY ALL
-                  ORDER BY discharge_count DESC
-                  LIMIT 10
-            - id: 5a03c5d15c4a49e00000000000000003
-              question:
-                - What is the mortality rate by risk of mortality and year?
-              sql:
-                - |-
-                  SELECT
-                    discharge_year,
-                    apr_risk_of_mortality,
-                    measure(mortality_rate) AS mortality_rate
-                  FROM ${var.catalog}.gold.metric_discharge
-                  GROUP BY ALL
-                  ORDER BY discharge_year, mortality_rate DESC
-            - id: 5a03c5d15c4a49e00000000000000004
+                  ORDER BY state_costs_index DESC
+            - id: 5a03c5d15c4a49e00000000000000009
               question:
                 - What share of discharges does each primary payer group cover?
               sql:
@@ -160,64 +293,6 @@ resources:
                     try_divide(discharge_count, sum(discharge_count) OVER ()) AS discharge_share_rate
                   FROM payer
                   ORDER BY discharge_count DESC
-            - id: 5a03c5d15c4a49e00000000000000005
-              question:
-                - Which large hospitals have the lowest costs index in 2024?
-              sql:
-                - |-
-                  SELECT
-                    facility_name,
-                    hospital_county,
-                    discharge_count,
-                    costs_index
-                  FROM ${var.catalog}.gold.report_facility_benchmark
-                  WHERE discharge_year = 2024
-                    AND discharge_count >= 5000
-                  ORDER BY costs_index
-                  LIMIT 10
-            - id: 5a03c5d15c4a49e00000000000000006
-              question:
-                - How does average length of stay differ between hospital service areas?
-              sql:
-                - |-
-                  SELECT
-                    hospital_service_area,
-                    measure(average_length_of_stay) AS average_length_of_stay,
-                    measure(discharge_count) AS discharge_count
-                  FROM ${var.catalog}.gold.metric_discharge
-                  WHERE hospital_service_area <> 'Redacted for Confidentiality'
-                  GROUP BY ALL
-                  ORDER BY average_length_of_stay DESC
-            - id: 5a03c5d15c4a49e00000000000000007
-              question:
-                - Which DRGs account for the highest total costs?
-              sql:
-                - |-
-                  SELECT
-                    apr_drg_code,
-                    apr_drg_description,
-                    measure(total_costs) AS total_costs,
-                    measure(discharge_count) AS discharge_count,
-                    measure(average_costs) AS average_costs
-                  FROM ${var.catalog}.gold.metric_discharge
-                  GROUP BY ALL
-                  ORDER BY total_costs DESC
-                  LIMIT 10
-            - id: 5a03c5d15c4a49e00000000000000008
-              question:
-                - What is the low birth weight rate by hospital service area?
-              sql:
-                - |-
-                  SELECT
-                    hospital_service_area,
-                    measure(newborn_count) AS newborn_count,
-                    measure(average_birth_weight) AS average_birth_weight,
-                    measure(low_birth_weight_rate) AS low_birth_weight_rate
-                  FROM ${var.catalog}.gold.metric_discharge
-                  WHERE type_of_admission = 'Newborn'
-                    AND hospital_service_area <> 'Redacted for Confidentiality'
-                  GROUP BY ALL
-                  ORDER BY low_birth_weight_rate DESC
         benchmarks:
           questions:
             - id: 5a04c5d15c4a49e00000000000000001
@@ -291,3 +366,32 @@ resources:
                       FROM ${var.catalog}.gold.metric_discharge
                       WHERE discharge_year = 2024
                         AND hospital_county = 'Kings'
+            - id: 5a04c5d15c4a49e00000000000000007
+              question:
+                - Which cost driver added the most to total costs in 2024?
+              answer:
+                - format: SQL
+                  content:
+                    - |-
+                      SELECT
+                        cost_driver,
+                        sum(costs_change) AS costs_change
+                      FROM ${var.catalog}.gold.report_cost_driver
+                      WHERE discharge_year = 2024
+                      GROUP BY ALL
+                      ORDER BY costs_change DESC
+                      LIMIT 1
+            - id: 5a04c5d15c4a49e00000000000000008
+              question:
+                - Which hospital had the largest cost gap in 2024?
+              answer:
+                - format: SQL
+                  content:
+                    - |-
+                      SELECT
+                        facility_name,
+                        costs_gap
+                      FROM ${var.catalog}.gold.report_facility
+                      WHERE discharge_year = 2024
+                      ORDER BY costs_gap DESC
+                      LIMIT 1

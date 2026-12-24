@@ -25,11 +25,11 @@ flowchart LR
   end
 
   subgraph gold["gold"]
-    dim[("10 dim tables")]
+    dim[("11 dim tables")]
     fact[("fact_discharge")]
     wide["view_discharge"]
-    metric["metric_discharge<br/>20 measures"]
-    report["12 report views"]
+    metric["metric_discharge<br/>27 measures"]
+    report[("12 reports")]
   end
 
   subgraph serve["serve"]
@@ -45,7 +45,7 @@ flowchart LR
   s1 & s2 & s3 & s4 --> landing --> raw --> clean
   clean --> dim & fact
   dim & fact --> wide --> metric --> report
-  wide --> dashboard
+  wide --> report
   report --> dashboard
   metric --> genie
   report --> genie
@@ -75,6 +75,7 @@ sparcs_dev | sparcs_prod
 │   └── clean_discharge             table
 ├── gold
 │   ├── dim_admission_type          table
+│   ├── dim_benchmark               table
 │   ├── dim_date                    table
 │   ├── dim_diagnosis               table
 │   ├── dim_disposition             table
@@ -87,7 +88,7 @@ sparcs_dev | sparcs_prod
 │   ├── fact_discharge              table
 │   ├── view_discharge              view
 │   ├── metric_discharge            metric view
-│   └── report_*                    12 views
+│   └── report_*                    10 tables and 2 views
 └── audit
     ├── log_load                    table
     └── log_quality                 table
@@ -110,7 +111,7 @@ P_Medallion
 │   ├── bronze                      volume to raw table
 │   ├── silver                      raw table to clean table
 │   ├── gold                        dimensions, fact, wide view, metric view
-│   ├── report                      one view per report
+│   ├── report                      one file per report
 │   ├── quality                     silver and gold checks
 │   └── dashboard                   dashboard definition
 ├── tests                           pipeline test that runs on a laptop
@@ -126,7 +127,7 @@ One file builds one object, and the file, the object and the job task share the 
 ```mermaid
 flowchart LR
   setup_catalog --> setup_table --> land["land_discharge<br/>4 datasets in parallel"] --> raw_discharge --> clean_discharge --> check_silver
-  check_silver --> dims["10 dim_* tasks<br/>in parallel"] --> fact_discharge --> view_discharge --> metric_discharge --> check_gold --> reports["12 report_* tasks<br/>in parallel"]
+  check_silver --> dims["11 dim_* tasks<br/>in parallel"] --> fact_discharge --> view_discharge --> metric_discharge --> check_gold --> reports["10 report_* tasks<br/>in parallel"] --> report_facility --> report_action
 ```
 
 | Rule | Why |
@@ -134,7 +135,8 @@ flowchart LR
 | `max_concurrent_runs` is 1 | Two runs can never write the same table at the same time |
 | `land_discharge` retries twice, one minute apart | The public API is outside our control |
 | `check_silver` runs before any gold task | Bad data stops before it reaches a report |
-| `check_gold` runs before the reports | A broken key or a total that does not match silver stops the run |
+| `check_gold` runs before the reports | A broken key or a total that does not match silver stops the run, and the reports keep the last good version |
+| `report_action` runs last | It reads the other reports and turns them into decisions |
 | The schedule is paused in the dev target | Databricks development mode does this automatically |
 
 ## Naming convention
@@ -161,7 +163,7 @@ Kinds:
 | `fact_` | Fact |
 | `view_` | Fact joined to all of its dimensions |
 | `metric_` | Metric view with the measures |
-| `report_` | Report view |
+| `report_` | Report |
 | `check_` | Quality checks |
 | `log_` | Audit table |
 | `job_`, `dashboard_`, `genie_` | Databricks resources |
@@ -180,14 +182,19 @@ Columns:
 | `*_minimum`, `*_maximum` | The bounds of a range |
 | `is_*` | True or false |
 | `*_count`, `total_*`, `average_*`, `*_rate`, `*_ratio`, `*_index` | Measures |
+| `*_gap` | The amount above the regional average, never below zero |
+| `*_change` | This year minus last year |
+| `region_expected_*`, `state_expected_*` | What the same case costs, stays or risks on average in the region or the state |
 
 ## Design decisions
 
 | Decision | Reason |
 |---|---|
 | One bronze table for all four datasets | The files share 31 of 33 columns, and the two that were renamed in 2024 are kept side by side |
-| Full dimensions, incremental fact | The largest dimension has 6,208 rows and rebuilds in seconds. The fact has 8.5 million and is merged |
+| Full dimensions, incremental fact | The largest dimension has 113,169 rows and rebuilds in seconds. The fact has 8.5 million and is merged |
 | Surrogate keys are hashes of the business key | The fact can compute its keys without looking up a dimension, and a rebuild gives the same key every time |
-| Measures live in one metric view | The reports and Genie use the same definition, so a mortality rate can never have two answers |
+| Measures live in one metric view | The state reports and Genie use the same definition. The hospital reports hold sums instead of averages, so the dashboard can add them up for any region or hospital and still be right |
+| Expected values live in a dimension | A hospital, a region, a service or a group of patients can all be compared with the same expected value |
+| Reports are tables | The dashboard reads small tables with at most 17,403 rows instead of 8.5 million, so a page opens quickly and costs little. `report_load` and `report_quality` stay views, so a failed check shows at once |
 | SQL for everything that is a transformation | SQL is the shortest form and most people can change it. Python is only used to call the API, read the volume and create the metric view from its definition file |
 | Lookup labels such as `Not Applicable` replace blanks in dimension columns | Every fact row joins to every dimension, and a filter never loses rows silently |

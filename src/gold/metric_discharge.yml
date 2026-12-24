@@ -163,6 +163,14 @@ dimensions:
       - major diagnostic category
       - body system
 
+  - name: service_line
+    expr: service_line
+    display_name: Service Line
+    synonyms:
+      - service
+      - specialty
+      - department
+
   - name: apr_medical_surgical
     expr: apr_medical_surgical
     display_name: Medical or Surgical
@@ -353,6 +361,18 @@ measures:
       - markup
       - charge markup
 
+  - name: death_count
+    expr: count_if(is_expired)
+    display_name: Deaths in Hospital
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 0
+    synonyms:
+      - deaths
+      - number of deaths
+
   - name: mortality_rate
     expr: try_divide(count_if(is_expired), count(1))
     display_name: Mortality Rate
@@ -459,3 +479,69 @@ measures:
         places: 1
     synonyms:
       - share under 2500 grams
+
+  - name: region_costs_index
+    expr: try_divide(sum(total_costs), sum(region_expected_costs))
+    display_name: Costs Index (Region)
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2
+    synonyms:
+      - costs compared with similar hospitals in the region
+
+  - name: region_length_of_stay_index
+    expr: try_divide(sum(length_of_stay), sum(region_expected_length_of_stay))
+    display_name: Length of Stay Index (Region)
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2
+    synonyms:
+      - stays compared with similar hospitals in the region
+
+  - name: region_mortality_index
+    expr: try_divide(count_if(is_expired), sum(region_expected_mortality))
+    display_name: Mortality Index (Region)
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2
+    synonyms:
+      - deaths compared with similar hospitals in the region
+
+  - name: state_costs_index
+    expr: try_divide(sum(total_costs), sum(state_expected_costs))
+    display_name: Costs Index (State)
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2
+    synonyms:
+      - costs compared with the state
+
+  - name: state_length_of_stay_index
+    expr: try_divide(sum(length_of_stay), sum(state_expected_length_of_stay))
+    display_name: Length of Stay Index (State)
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2
+    synonyms:
+      - stays compared with the state
+
+  - name: state_mortality_index
+    expr: try_divide(count_if(is_expired), sum(state_expected_mortality))
+    display_name: Mortality Index (State)
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2
+    synonyms:
+      - deaths compared with the state

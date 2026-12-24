@@ -2,7 +2,7 @@
 
 ## How it works
 
-Two scripts write one row per check to `audit.log_quality` and then stop the job if a critical check failed. Nothing after a failed check is updated, so the reports keep showing the last good data.
+Two scripts write one row per check to `audit.log_quality` and then stop the job if a critical check failed. Nothing after a failed check is updated, so the report tables keep the last good data, and `report_quality` shows which check failed.
 
 | Level | When it fails |
 |---|---|
@@ -33,15 +33,16 @@ The landing and bronze steps have their own controls, described in [incremental 
 
 ## Checks on gold
 
-All 26 are critical.
+All 29 are critical.
 
 | Checks | Rule | Rows failed |
 |---|---|---|
 | `row_count_matches_silver` | The metric view returns as many discharges as silver has active rows | 0 |
 | `measures_match_silver` | Discharges, patient days, charges and costs are equal to the cent | 0 |
 | `discharge_id_is_unique` | One fact row per discharge | 0 |
-| `dim_*_key_is_unique` | 10 checks, one per dimension | 0 |
-| `*_key_exists` | 13 checks, one per foreign key. Every fact row finds its dimension row | 0 |
+| `dim_*_key_is_unique` | 11 checks, one per dimension | 0 |
+| `*_key_exists` | 14 checks, one per foreign key. Every fact row finds its dimension row | 0 |
+| `expected_values_match_fact` | The expected costs of all stays add up to the real costs, for the region and for the state | 0 |
 
 `measures_match_silver` reads through the metric view, so it proves the whole path from silver to the numbers people see.
 
@@ -66,11 +67,11 @@ The source API can add up its own rows. These totals were asked from the API on 
 |---|---|---|
 | Landing | The real script against the real API, all four datasets | 8,561,184 rows, counts equal to the source |
 | Landing, second run | The same command again | All four datasets skipped |
-| Bronze to gold | The real scripts on all rows with open source Spark 4.2 and Delta 4.4 | All 38 critical checks passed |
-| Reports | All 12 on all rows | Every report returns rows. Discharges add up to 8,561,184, or 8,539,952 in `report_facility_benchmark`, which leaves out the 21,232 rows without a hospital |
+| Bronze to gold | The real scripts on all rows with open source Spark 4.2 and Delta 4.4 | All 41 critical checks passed |
+| Reports | All 12 on all rows | Every report returns rows. The four reasons in `report_cost_driver` add up to the change in total costs of every year |
 | Dashboard | Every query of every widget and filter on all rows | All return rows |
-| Genie | All 14 example and benchmark queries on all rows | All return rows |
-| Incremental load | `tests/test_pipeline.py` | 5 of 5 tests passed |
+| Genie | All 17 example and benchmark queries on all rows | All return rows |
+| Incremental load | `tests/test_pipeline.py` | 6 of 6 tests passed |
 | Bundle | `databricks bundle validate` and `deploy` against the test server of the Databricks CLI | Job, dashboard and Genie created for dev and prod |
 
 The project has not been deployed to a real Databricks workspace yet. The first deployment is the first time that these run for real: the serverless environment, the SQL warehouse, the drawing of the dashboard, and the answers of Genie to free questions.

@@ -1,10 +1,10 @@
 # Data model
 
-The gold layer is a star schema with one fact and ten dimensions. One row in the fact is one inpatient discharge.
+The gold layer is a star schema with one fact and eleven dimensions. One row in the fact is one inpatient discharge.
 
 ## ER diagram
 
-`dim_date` is used twice and `dim_payer` three times, so the diagram shows one line for each use. These are the thirteen foreign keys of `fact_discharge`.
+`dim_date` is used twice and `dim_payer` three times, so the diagram shows one line for each use. These are the fourteen foreign keys of `fact_discharge`.
 
 ```mermaid
 erDiagram
@@ -21,6 +21,7 @@ erDiagram
   dim_payer ||--o{ fact_discharge : "payer_1_key"
   dim_payer ||--o{ fact_discharge : "payer_2_key"
   dim_payer ||--o{ fact_discharge : "payer_3_key"
+  dim_benchmark ||--o{ fact_discharge : "benchmark_key"
 
   fact_discharge {
     STRING discharge_id PK
@@ -36,6 +37,7 @@ erDiagram
     BIGINT procedure_key FK
     BIGINT drg_key FK
     BIGINT severity_key FK
+    BIGINT benchmark_key FK
     BIGINT payer_1_key FK
     BIGINT payer_2_key FK
     BIGINT payer_3_key FK
@@ -103,6 +105,7 @@ erDiagram
     STRING apr_drg_description
     STRING apr_mdc_code
     STRING apr_mdc_description
+    STRING service_line
     STRING apr_medical_surgical
     BOOLEAN is_surgical
   }
@@ -117,6 +120,21 @@ erDiagram
     BIGINT payer_key PK
     STRING payment_typology
     STRING payer_group
+  }
+  dim_benchmark {
+    BIGINT benchmark_key PK
+    INT discharge_year
+    STRING hospital_service_area
+    STRING apr_drg_code
+    STRING apr_mdc_code
+    STRING apr_severity_of_illness_code
+    STRING apr_risk_of_mortality
+    DOUBLE region_expected_length_of_stay
+    DOUBLE region_expected_costs
+    DOUBLE region_expected_mortality
+    DOUBLE state_expected_length_of_stay
+    DOUBLE state_expected_costs
+    DOUBLE state_expected_mortality
   }
 ```
 
@@ -149,11 +167,16 @@ flowchart LR
     dim_drg[("dim_drg")]
     dim_severity[("dim_severity")]
     dim_payer[("dim_payer")]
+    dim_benchmark[("dim_benchmark")]
     fact_discharge[("fact_discharge")]
     view_discharge["view_discharge"]
     metric_discharge["metric_discharge"]
-    report_metric["report_year<br/>report_county<br/>report_facility<br/>report_diagnosis<br/>report_procedure<br/>report_drg<br/>report_patient_profile<br/>report_payer<br/>report_newborn"]
-    report_facility_benchmark["report_facility_benchmark"]
+    report_state[("report_scorecard<br/>report_region<br/>report_diagnosis")]
+    report_cost_driver[("report_cost_driver")]
+    report_detail[("report_high_cost<br/>report_payer<br/>report_patient_group")]
+    report_service_line[("report_service_line")]
+    report_facility[("report_facility")]
+    report_action[("report_action")]
     report_audit["report_load<br/>report_quality"]
   end
 
@@ -167,14 +190,16 @@ flowchart LR
 
   source --> landing --> raw_discharge --> clean_discharge
   raw_discharge --> log_load
-  clean_discharge --> dim_date & dim_facility & dim_patient_profile & dim_admission_type & dim_disposition & dim_diagnosis & dim_procedure & dim_drg & dim_severity & dim_payer & fact_discharge
-  dim_date & dim_facility & dim_patient_profile & dim_admission_type & dim_disposition & dim_diagnosis & dim_procedure & dim_drg & dim_severity & dim_payer & fact_discharge --> view_discharge
-  view_discharge --> metric_discharge --> report_metric
-  dim_facility & dim_disposition & fact_discharge --> report_facility_benchmark
+  clean_discharge --> dim_date & dim_facility & dim_patient_profile & dim_admission_type & dim_disposition & dim_diagnosis & dim_procedure & dim_drg & dim_severity & dim_payer & dim_benchmark & fact_discharge
+  dim_date & dim_facility & dim_patient_profile & dim_admission_type & dim_disposition & dim_diagnosis & dim_procedure & dim_drg & dim_severity & dim_payer & dim_benchmark & fact_discharge --> view_discharge
+  view_discharge --> metric_discharge --> report_state
+  view_discharge --> report_cost_driver & report_detail & report_service_line
+  report_service_line --> report_facility
+  report_state & report_cost_driver & report_detail & report_service_line & report_facility & report_audit --> report_action
   clean_discharge & fact_discharge --> log_quality
-  log_load & log_quality --> report_audit
-  view_discharge & report_facility_benchmark & report_audit --> dashboard_discharge
-  metric_discharge & report_facility_benchmark --> genie_discharge
+  log_load & log_quality & clean_discharge --> report_audit
+  report_state & report_cost_driver & report_detail & report_service_line & report_facility & report_action & report_audit --> dashboard_discharge
+  metric_discharge & report_cost_driver & report_service_line & report_facility & report_action --> genie_discharge
 ```
 
 ## Grain and size
@@ -194,6 +219,9 @@ flowchart LR
 | `dim_drg` | One DRG and major diagnostic category | 516 |
 | `dim_severity` | One severity and risk of mortality | 17 |
 | `dim_payer` | One payer | 11 |
+| `dim_benchmark` | One year, region, DRG, severity and risk of mortality | 113,169 |
+
+The rows of each report are in [reports](doc_report.md#the-12-reports).
 
 ## Modelling rules
 
@@ -219,4 +247,5 @@ flowchart LR
 | `dim_drg` | What was the hospital paid for? |
 | `dim_severity` | How sick was the patient? |
 | `dim_payer` | Who paid? |
+| `dim_benchmark` | What would the same case normally cost, and how long would it stay? |
 | `dim_date` | When? Only the year is real |

@@ -33,6 +33,7 @@ SELECT
   drg.apr_drg_description,
   drg.apr_mdc_code,
   drg.apr_mdc_description,
+  drg.service_line,
   drg.apr_medical_surgical,
   drg.is_surgical,
   severity.apr_severity_of_illness_code,
@@ -49,7 +50,13 @@ SELECT
   fact.is_length_of_stay_capped,
   fact.birth_weight,
   fact.total_charges,
-  fact.total_costs
+  fact.total_costs,
+  benchmark.region_expected_length_of_stay,
+  benchmark.region_expected_costs,
+  benchmark.region_expected_mortality,
+  benchmark.state_expected_length_of_stay,
+  benchmark.state_expected_costs,
+  benchmark.state_expected_mortality
 FROM gold.fact_discharge AS fact
 LEFT JOIN gold.dim_date AS admission_date ON fact.admission_date_key = admission_date.date_key
 LEFT JOIN gold.dim_date AS discharge_date ON fact.discharge_date_key = discharge_date.date_key
@@ -61,6 +68,7 @@ LEFT JOIN gold.dim_diagnosis AS diagnosis ON fact.diagnosis_key = diagnosis.diag
 LEFT JOIN gold.dim_procedure AS procedure ON fact.procedure_key = procedure.procedure_key
 LEFT JOIN gold.dim_drg AS drg ON fact.drg_key = drg.drg_key
 LEFT JOIN gold.dim_severity AS severity ON fact.severity_key = severity.severity_key
+LEFT JOIN gold.dim_benchmark AS benchmark ON fact.benchmark_key = benchmark.benchmark_key
 LEFT JOIN gold.dim_payer AS payer_1 ON fact.payer_1_key = payer_1.payer_key
 LEFT JOIN gold.dim_payer AS payer_2 ON fact.payer_2_key = payer_2.payer_key
 LEFT JOIN gold.dim_payer AS payer_3 ON fact.payer_3_key = payer_3.payer_key;

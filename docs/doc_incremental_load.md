@@ -67,7 +67,8 @@ Rows removed at the source are found by counting the rows created on or before t
 | `silver.clean_discharge` | Bronze rows with a `bronze_loaded_at` after the latest one in silver | `MERGE` on `discharge_id` |
 | `gold.dim_*` | All active silver rows | `INSERT OVERWRITE` |
 | `gold.fact_discharge` | Silver rows with a `silver_loaded_at` after the latest one in the fact | `MERGE` on `discharge_id`. Deleted rows are removed |
-| Views, reports, dashboard, Genie | Nothing | They always read the current tables |
+| `gold.report_*` tables | The current gold tables | `CREATE OR REPLACE TABLE` |
+| Views, dashboard, Genie | Nothing | They always read the current tables |
 
 After each merge, bronze counts its active rows for that dataset and compares the result with the count at the source. A mismatch fails the run, and the load stays pending until it is fixed.
 

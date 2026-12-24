@@ -1,14 +1,28 @@
 # P_Medallion
 
-An end to end Medallion project on Databricks. It loads 8,561,184 New York hospital discharges (SPARCS, 2021 to 2024) from a public API, keeps them up to date, cleans them, models them as a star schema and serves them through 12 reports, a dashboard and a Genie agent.
+An end to end Medallion project on Databricks. It loads 8,561,184 New York hospital discharges (SPARCS, 2021 to 2024) from a public API, keeps them up to date, cleans them, models them as a star schema and turns them into 12 reports, a dashboard and a Genie agent for executives.
 
 ```mermaid
 flowchart LR
-  api["SODA2 API<br/>4 datasets"] --> bronze[("bronze<br/>raw_discharge")] --> silver[("silver<br/>clean_discharge")] --> gold[("gold<br/>fact_discharge<br/>10 dimensions")] --> metric["metric_discharge<br/>20 measures"]
+  api["SODA2 API<br/>4 datasets"] --> bronze[("bronze<br/>raw_discharge")] --> silver[("silver<br/>clean_discharge")] --> gold[("gold<br/>fact_discharge<br/>11 dimensions")] --> metric["metric_discharge<br/>27 measures"]
   metric --> report["12 reports"]
-  gold --> dashboard["dashboard_discharge"]
+  gold --> report
+  report --> dashboard["dashboard_discharge"]
+  report --> genie
   metric --> genie["genie_discharge"]
 ```
+
+## What it says
+
+| For | Finding in 2024 |
+|---|---|
+| CEO | For the same cases, some hospitals cost $5.7 billion more than the average of their region. Nine hospitals hold half of it |
+| CFO | Total costs rose $4.6 billion to $58.0 billion. More patients are the largest reason, and the price of a day is the second |
+| COO | Stays longer than the regional average fill 2,324 beds every day |
+| CMO | Septicemia causes one in three deaths in hospital |
+| CTO | All 41 critical data checks passed, with two warnings to read |
+
+The full story is in the [executive briefing](docs/doc_insight.md).
 
 ## Start
 
@@ -26,15 +40,15 @@ The last command prints the links to the job, the dashboard and Genie. On Databr
 
 | Document | What it covers |
 |---|---|
+| [Executive briefing](docs/doc_insight.md) | What the data says and what to do about it. Start here |
+| [Reports, dashboard and Genie](docs/doc_report.md) | Who reads what, how each report is calculated, how the dashboard is designed |
 | [Architecture](docs/doc_architecture.md) | Layers, catalog, folders, job, naming convention, design decisions |
 | [Incremental load](docs/doc_incremental_load.md) | How new, changed and deleted rows are found and applied |
 | [Transformation](docs/doc_transformation.md) | Every cleaning rule, filter and added column, with row counts |
 | [Data model](docs/doc_data_model.md) | ER diagram, complete data model, grain and modelling rules |
-| [Data dictionary](docs/doc_data_dictionary.md) | Every column of every table |
+| [Data dictionary](docs/doc_data_dictionary.md) | Every column of every table and report |
 | [Measures](docs/doc_measure.md) | Every measure and index, its formula and how to read it |
-| [Reports, dashboard and Genie](docs/doc_report.md) | What each one shows and how to change it |
-| [Data quality](docs/doc_quality.md) | The 41 checks and their results |
-| [Insights](docs/doc_insight.md) | What the data says |
+| [Data quality](docs/doc_quality.md) | The 44 checks and their results |
 | [Operation](docs/doc_operation.md) | Deploy, run, change, fix and test |
 
 ## Structure

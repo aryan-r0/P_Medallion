@@ -16,6 +16,7 @@ USING (
     xxhash64(ccsr_procedure_code) AS procedure_key,
     xxhash64(apr_drg_code, apr_mdc_code) AS drg_key,
     xxhash64(apr_severity_of_illness_code, apr_risk_of_mortality) AS severity_key,
+    xxhash64(discharge_year, hospital_service_area, apr_drg_code, apr_mdc_code, apr_severity_of_illness_code, apr_risk_of_mortality) AS benchmark_key,
     xxhash64(payment_typology_1) AS payer_1_key,
     xxhash64(payment_typology_2) AS payer_2_key,
     xxhash64(payment_typology_3) AS payer_3_key,

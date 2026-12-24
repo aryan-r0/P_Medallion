@@ -18,6 +18,12 @@ gold_total AS (
     measure(total_costs) AS total_costs
   FROM gold.metric_discharge
 ),
+benchmark_total AS (
+  SELECT
+    measure(region_costs_index) AS region_costs_index,
+    measure(state_costs_index) AS state_costs_index
+  FROM gold.metric_discharge
+),
 result AS (
   SELECT 'row_count_matches_silver' AS check_name, abs(gold_total.discharge_count - silver_total.discharge_count) AS failed_row_count FROM gold_total CROSS JOIN silver_total
   UNION ALL
@@ -43,6 +49,8 @@ result AS (
   UNION ALL
   SELECT 'dim_severity_key_is_unique', count(1) - count(DISTINCT severity_key) FROM gold.dim_severity
   UNION ALL
+  SELECT 'dim_benchmark_key_is_unique', count(1) - count(DISTINCT benchmark_key) FROM gold.dim_benchmark
+  UNION ALL
   SELECT 'dim_payer_key_is_unique', count(1) - count(DISTINCT payer_key) FROM gold.dim_payer
   UNION ALL
   SELECT 'admission_date_key_exists', count(1) FROM gold.fact_discharge ANTI JOIN gold.dim_date ON admission_date_key = date_key
@@ -64,6 +72,10 @@ result AS (
   SELECT 'drg_key_exists', count(1) FROM gold.fact_discharge ANTI JOIN gold.dim_drg USING (drg_key)
   UNION ALL
   SELECT 'severity_key_exists', count(1) FROM gold.fact_discharge ANTI JOIN gold.dim_severity USING (severity_key)
+  UNION ALL
+  SELECT 'benchmark_key_exists', count(1) FROM gold.fact_discharge ANTI JOIN gold.dim_benchmark USING (benchmark_key)
+  UNION ALL
+  SELECT 'expected_values_match_fact', count_if(abs(region_costs_index - 1) > 0.000001 OR abs(state_costs_index - 1) > 0.000001) FROM benchmark_total
   UNION ALL
   SELECT 'payer_1_key_exists', count(1) FROM gold.fact_discharge ANTI JOIN gold.dim_payer ON payer_1_key = payer_key
   UNION ALL
